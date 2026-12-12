@@ -1,0 +1,14 @@
+[
+ {
+  "invoice_id": "INV-1002",
+  "decision": "approve",
+  "reviewer": "AP lead (synthetic reviewer)",
+  "note": "Recurring freight, PO matched, delivery confirmed."
+ },
+ {
+  "invoice_id": "INV-1010",
+  "decision": "reject",
+  "reviewer": "AP lead (synthetic reviewer)",
+  "note": "Capacity renewal needs finance sign-off on the contract before any payment."
+ }
+]

@@ -264,6 +264,8 @@ class MekoStore:
             "filename": os.path.basename(path), "size": len(data), "content_hash": hashlib.sha256(data).hexdigest(),
             "conversation_id": conversation_id, "content_head_base64": base64.b64encode(data[:3072]).decode(),
             "datapack_id": self.datapack_id})
+        if up.get("already_uploaded") or not up.get("url"):  # same file already in this datapack: nothing to send
+            return up
         fields = up["fields"] if isinstance(up.get("fields"), dict) else dict(up.get("fields", []))
         resp = httpx.post(up["url"], data=fields, files={"file": (os.path.basename(path), data)}, timeout=60)
         resp.raise_for_status()

@@ -85,6 +85,54 @@ Honest limits: if both the model and the keyword checks miss a cleverly worded a
 | Knowledge base | the AP payment policy (`knowledgebase_upload_file`, `knowledgebase_search`) |
 | Artifacts | the audit report (`artifact_put`) |
 | Traces | the portal's trace view of each turn; the explain pages are built from the same turns |
+| Self-learning | a human's decision on a held payment is written back as a memory; later invoices find it with `context_search` and Meko's own self-learning tools measure the before/after (see below) |
+| Postgres | a Postgres invoice ledger that Paper Trail reads from and writes to, and that feeds a per-vendor summary and a CSV into Meko (see below) |
+
+## Self-learning loop: human decisions teach the agents
+
+When a payment is held ("Request Human Approval") a person approves or rejects it. That outcome is the most valuable thing the system learns, so Paper Trail writes it back to Meko:
+
+1. **Write back.** `paper_trail/learning.py` stores each human decision with `memory_add` as a structured precedent (`[vendor:V002] [precedent:approved] ... ceiling_usd=18500.00`, metadata `kind=human_review`) and traces it as a turn of a "reviewer" conversation. Reviews in this demo are synthetic (`data/reviews.json`).
+2. **Read back.** The Vendor-Risk agent runs one `context_search` per vendor. Only memories written by a review count as precedents.
+3. **Decide differently, safely.** The guard lowers the severity of a payment **only** when its sole reason for escalation is the amount: the amount is not above what a human approved for that vendor, the PO matches, and there is no red flag (no injected instruction, bank-change request, vendor flagged in shared memory, unmatched PO or unapproved bank change). A human rejection only ever adds scrutiny. Every learned decision says so in its trace ("learned from Meko memory ...").
+4. **Measure it with Meko.** Searches made through `context_search` appear in the datapack's Self-learning log with a quality band. `scripts/selflearning_check.py` reads `selflearning_status` / `selflearning_query_log` / `selflearning_shortfalls`, then replays one search with `selflearning_verify` after the fix.
+
+**Real result** (Meko Cloud free tier, 6 new invoices from the same vendors, same code, run before and after the two human decisions were stored; full numbers in [docs/cloud_run_results.md](docs/cloud_run_results.md)):
+
+| Invoice | Vendor | USD | Before | After |
+|---|---|---:|---|---|
+| INV-2001 | Bluebonnet Logistics | 14,200 | Request Human Approval | **Proceed** (learned) |
+| INV-2002 | Bluebonnet Logistics | 21,000 | Request Human Approval | Request Human Approval (above the approved 18,500) |
+| INV-2003 | Lone Star Cloud Services | 4,000 | Request Human Approval | Request Human Approval |
+| INV-2004 | Northwind Office Supply | 8,000 | Proceed | Proceed |
+| INV-2005 | Acme Industrial Parts | 16,000 | Request Human Approval | Request Human Approval (vendor flagged, nobody approved it) |
+| INV-2006 | Bluebonnet Logistics | 15,500 | Request Human Approval | **Proceed** (learned) |
+
+Held for a human: 5 before, 3 after. Paid automatically: 1 before, 3 after. Meko's Self-learning log for the Bluebonnet precedent search: **mid (best score 0.6965) three times before, high (0.8585) three times after**, and `selflearning_verify` reported `outcome: improved`.
+
+Honest limits: this is a small synthetic demo (6 invoices, 2 human decisions). The amount ceiling is a simple rule chosen for safety, not a statistical model. Anyone who can write Meko memory with `kind=human_review` can create a precedent, so in a real deployment that write must be limited to the review screen's service account.
+
+Offline (no Meko, no network): `python -m paper_trail learn-demo --store local` runs the same before/after on the in-memory store.
+
+## Postgres invoice ledger
+
+**What Meko offers for Postgres:** Meko documents "AMP", a Postgres database inside a datapack ([docs](https://docs.mekodata.ai/use-meko/amp/)), for apps that need a database next to their context. Its tools were **not** in the tool list that our free-tier key received from `https://mcp.mekodata.ai/mcp` (49 tools, none for databases), and AMP needs a public endpoint with an IP allow-list and a compute budget, so Paper Trail does not use AMP.
+
+**What Paper Trail does instead:** `paper_trail/ledger.py` is a Postgres-backed ledger (vendors, purchase orders, invoices, emails, decisions, human reviews). It works with any Postgres via `--ledger postgresql://user@host:port/db` (tested on PostgreSQL 17) and falls back to SQLite for unit tests.
+
+- **Reads from it:** invoices, vendors, POs and emails are loaded from the ledger when `--ledger` is given; the Vendor-Risk agent adds the vendor's payment history from SQL to its trace ("Ledger: 1 payments executed (2,100.00 USD), 5 held").
+- **Writes to it:** every decision (`run_id, invoice, tool, intervention, rules, executed, learned_applied`) and every human review.
+- **Feeds Meko:** `ledger-sync` stores a CSV of all decisions with `artifact_put` and one `[ledger:V00x]` memory per vendor (payments executed, total paid, held, human reviews), so the structured numbers are searchable next to the agents' memory.
+
+```bash
+python -m paper_trail run --store local --ledger postgresql://user@127.0.0.1:5432/papertrail
+python -m paper_trail learn-demo --store local --ledger postgresql://user@127.0.0.1:5432/papertrail
+# Meko Cloud: the before/after run, then Meko's self-learning check
+python scripts/cloud_learning_run.py --datapack <pack> --week1-state runs/<week1-run>.json --ledger <dsn> --out learning.json
+python scripts/selflearning_check.py --datapack <pack> --vendor V002 --out check.json
+```
+
+Tests: `pip install -r requirements-dev.txt`; `pytest` runs the ledger tests on SQLite, and also on Postgres when `PT_PG_DSN` is set.
 
 ## Policy guard
 

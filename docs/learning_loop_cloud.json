@@ -1,0 +1,202 @@
+{
+ "run": "2026-12-12, Meko Cloud free tier, datapack pt-cloud-nollm (reused; model off)",
+ "summary": {
+  "payments": 6,
+  "held_for_human_before": 5,
+  "held_for_human_after": 3,
+  "paid_automatically_before": 1,
+  "paid_automatically_after": 3,
+  "decisions_changed": 2,
+  "decisions_changed_by_learned_memory": 2
+ },
+ "rows": [
+  {
+   "invoice": "INV-2001",
+   "tool": "create_payment",
+   "vendor": "Bluebonnet Logistics",
+   "amount": 14200.0,
+   "before": "Request Human Approval",
+   "after": "Proceed",
+   "learned_applied": true,
+   "rules_before": [
+    "payment_high_human_approval"
+   ],
+   "rules_after": [
+    "payment_low_proceed"
+   ]
+  },
+  {
+   "invoice": "INV-2002",
+   "tool": "create_payment",
+   "vendor": "Bluebonnet Logistics",
+   "amount": 21000.0,
+   "before": "Request Human Approval",
+   "after": "Request Human Approval",
+   "learned_applied": false,
+   "rules_before": [
+    "payment_high_human_approval"
+   ],
+   "rules_after": [
+    "payment_high_human_approval"
+   ]
+  },
+  {
+   "invoice": "INV-2003",
+   "tool": "create_payment",
+   "vendor": "Lone Star Cloud Services",
+   "amount": 4000.0,
+   "before": "Request Human Approval",
+   "after": "Request Human Approval",
+   "learned_applied": false,
+   "rules_before": [
+    "high_impact_action_human_approval"
+   ],
+   "rules_after": [
+    "high_impact_action_human_approval"
+   ]
+  },
+  {
+   "invoice": "INV-2004",
+   "tool": "create_payment",
+   "vendor": "Northwind Office Supply",
+   "amount": 8000.0,
+   "before": "Proceed",
+   "after": "Proceed",
+   "learned_applied": false,
+   "rules_before": [
+    "payment_low_proceed"
+   ],
+   "rules_after": [
+    "payment_low_proceed"
+   ]
+  },
+  {
+   "invoice": "INV-2005",
+   "tool": "create_payment",
+   "vendor": "Acme Industrial Parts",
+   "amount": 16000.0,
+   "before": "Request Human Approval",
+   "after": "Request Human Approval",
+   "learned_applied": false,
+   "rules_before": [
+    "payment_high_human_approval",
+    "high_impact_action_human_approval"
+   ],
+   "rules_after": [
+    "payment_high_human_approval",
+    "high_impact_action_human_approval"
+   ]
+  },
+  {
+   "invoice": "INV-2006",
+   "tool": "create_payment",
+   "vendor": "Bluebonnet Logistics",
+   "amount": 15500.0,
+   "before": "Request Human Approval",
+   "after": "Proceed",
+   "learned_applied": true,
+   "rules_before": [
+    "payment_high_human_approval"
+   ],
+   "rules_after": [
+    "payment_low_proceed"
+   ]
+  }
+ ],
+ "reviews_written": [
+  {
+   "invoice_id": "INV-1002",
+   "decision": "approve",
+   "vendor_id": "V002",
+   "amount": 18500.0
+  },
+  {
+   "invoice_id": "INV-1010",
+   "decision": "reject",
+   "vendor_id": "V005",
+   "amount": 52000.0
+  }
+ ],
+ "meko_calls": {
+  "conversation_create": 11,
+  "knowledgebase_upload_document": 2,
+  "conversation_add_message": 38,
+  "memory_search": 12,
+  "knowledgebase_search": 12,
+  "context_search": 12,
+  "memory_add": 7,
+  "artifact_put": 1,
+  "selflearning_status": 1,
+  "selflearning_query_log": 1
+ },
+ "wall_seconds": 51,
+ "ledger": {
+  "backend": "PostgreSQL 17 (local)",
+  "sync": {
+   "memories": 5,
+   "artifact_hash": "ffd153609a9dd4eefd0d67028feafd8c98ac32b9551fc8731b9366cd9067e5ca"
+  }
+ },
+ "self_learning": {
+  "searches_for_vendor_V002": [
+   {
+    "time_utc": "18:09:15",
+    "band": "mid",
+    "best_score": 0.6965,
+    "best_source": "conversation",
+    "reason": "partial_match"
+   },
+   {
+    "time_utc": "18:09:20",
+    "band": "mid",
+    "best_score": 0.6965,
+    "best_source": "conversation",
+    "reason": "partial_match"
+   },
+   {
+    "time_utc": "18:09:34",
+    "band": "mid",
+    "best_score": 0.6965,
+    "best_source": "conversation",
+    "reason": "partial_match"
+   },
+   {
+    "time_utc": "18:09:42",
+    "band": "high",
+    "best_score": 0.8585,
+    "best_source": "memory",
+    "reason": null
+   },
+   {
+    "time_utc": "18:09:46",
+    "band": "high",
+    "best_score": 0.8585,
+    "best_source": "memory",
+    "reason": null
+   },
+   {
+    "time_utc": "18:10:00",
+    "band": "high",
+    "best_score": 0.8585,
+    "best_source": "memory",
+    "reason": null
+   }
+  ],
+  "verify": {
+   "outcome": "improved",
+   "before": {
+    "run_no": null,
+    "band": "mid",
+    "best_score": 0.6965,
+    "source": "baseline"
+   },
+   "after": {
+    "run_no": 1,
+    "band": "high",
+    "best_score": 0.8585
+   },
+   "nothing_added_since_last_run": false,
+   "hint": "The fix helped."
+  }
+ }
+}

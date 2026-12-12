@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from . import guard
+from . import guard, learning
 from .llm import NullLLM
 from .tokens import estimate_tokens
 
@@ -95,14 +95,31 @@ class VendorRiskAgent:
         retrieved = " ".join(h.get("memory", "") for h in hits) + " ".join(str(p.get("text", p.get("content", ""))) for p in policy_hits)
         ctx.token_log.append({"invoice": facts["invoice_id"], "meko_tokens": estimate_tokens(retrieved),
                               "baseline_tokens": estimate_tokens(ctx.data["baseline_context"]())})
+        prec = learning.lookup_precedents(ctx.store, ctx.conv[self.id], self.id, facts["vendor_id"], facts["vendor_name"])
+        hist = ctx.data["ledger"].vendor_history(facts["vendor_id"], exclude_run=ctx.data["run_id"]) if ctx.data.get("ledger") else None
         facts = {**facts, "vendor_flagged_in_memory": bool(flagged),
-                 "memory_evidence": [h.get("memory", "") for h in flagged][:2]}
+                 "memory_evidence": [h.get("memory", "") for h in flagged][:2],
+                 "precedent_ceiling": prec["ceiling"], "precedent_rejected": prec["rejected"],
+                 "precedent_evidence": prec["evidence"], "ledger_history": hist}
+        notes = []
+        if flagged:
+            notes.append("Shared memory flags this vendor: " + flagged[0]["memory"])
+        if prec["ceiling"]:
+            notes.append(f"Learned precedent: a human approved a payment up to {prec['ceiling']:,.2f} USD")
+        if prec["rejected"]:
+            notes.append("Learned precedent: a human rejected an earlier payment")
+        if hist:
+            notes.append(f"Ledger: {hist['payments_executed']} payments executed ({hist['paid_total_usd']:,.2f} USD), {hist['payments_held']} held")
         ctx.store.log_turn(ctx.conv[self.id], self.id,
                            input=f"Risk check for {facts['vendor_name']} on {facts['invoice_id']}",
-                           output=("Shared memory flags this vendor: " + flagged[0]["memory"]) if flagged else "No prior incidents in shared memory",
-                           reasoning=f"Searched shared memory ({len(hits)} hits) and the AP policy knowledge base ({len(policy_hits)} passages).",
-                           plan=["search shared memory", "search policy"],
+                           output="; ".join(notes) if notes else "No prior incidents in shared memory",
+                           reasoning=f"Searched shared memory ({len(hits)} hits), the AP policy knowledge base ({len(policy_hits)} passages) "
+                                     f"and Meko context for human-review precedents (best score {prec['best_score']})."
+                                     + (" Read the vendor's history from the Postgres ledger." if hist else ""),
+                           plan=["search shared memory", "search policy", "search precedents"],
                            metadata={"invoice": facts["invoice_id"], "stage": "vendor_risk", "memory_hits": len(flagged),
+                                     "precedent": {"ceiling": prec["ceiling"], "rejected": prec["rejected"], "best_score": prec["best_score"]},
+                                     "ledger_history": hist,
                                      "seed": f"{ctx.data['run_id']}-{facts['invoice_id']}-risk"})
         return facts
 

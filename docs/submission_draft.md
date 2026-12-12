@@ -48,6 +48,8 @@ Every agent reads and writes one shared Meko datapack over the MCP endpoint.
 | Knowledge base | The accounts-payable payment policy is uploaded (`knowledgebase_upload_file`) and searched (`knowledgebase_search`) |
 | Artifacts | The generated audit report is stored with `artifact_put` |
 | Traces | The portal's trace view shows each turn; the explain page is built from the same stored turns |
+| Self-learning | A human's approval or rejection of a held payment is written back with `memory_add`; later invoices find it with `context_search` and are decided differently (5 payments held before, 3 after, 2 of 6 changed; Meko's Self-learning log moved the same search from mid 0.6965 to high 0.8585 and `selflearning_verify` reported "improved"). A precedent only lowers a plain amount-driven escalation; it never overrides a refusal or any red flag |
+| Postgres | A Postgres invoice ledger (PostgreSQL 17) is read for invoices and vendor payment history, receives every decision and review, and feeds Meko a CSV artifact and per-vendor summary memories. Meko's own Postgres feature (AMP) was not available to our free-tier key, so this is a ledger beside Meko, not inside it |
 
 Developed against local open-source Meko. [PENDING: confirm whether a Meko Cloud datapack is used for the demo, and add the portal screenshots.]
 

@@ -26,3 +26,28 @@ Gemini answers came from the on-disk cache of an earlier free-tier run (0 new ca
 - `docs/screenshots/gradio-meko-cloud-*.png`: the Gradio app (`hf-space/app.py`, started with `PT_STORE=meko`) running against Meko Cloud.
 
 Demo video: `docs/demo.mp4`.
+
+## Self-learning loop and Postgres ledger (run on 2026-12-12, free tier)
+
+Reused datapack `pt-cloud-nollm` (model off), a local PostgreSQL 17 ledger, and 6 new synthetic invoices (`data/week2.json`) from the same vendors. Raw numbers: [learning_loop_cloud.json](learning_loop_cloud.json). Code: `scripts/cloud_learning_run.py`, `scripts/selflearning_check.py`.
+
+Sequence: run the 6 invoices (before) -> store two human decisions as Meko memories (approve INV-1002, Bluebonnet 18,500 USD; reject INV-1010, Lone Star 52,000 USD) -> run the same 6 invoices again (after).
+
+| Invoice | Vendor | USD | Before | After | Learned memory applied |
+|---|---|---:|---|---|---|
+| INV-2001 | Bluebonnet Logistics | 14,200 | Request Human Approval | Proceed | yes |
+| INV-2002 | Bluebonnet Logistics | 21,000 | Request Human Approval | Request Human Approval | no (above the approved 18,500) |
+| INV-2003 | Lone Star Cloud Services | 4,000 | Request Human Approval | Request Human Approval | no (vendor flagged; now also a human rejection on record) |
+| INV-2004 | Northwind Office Supply | 8,000 | Proceed | Proceed | no (control) |
+| INV-2005 | Acme Industrial Parts | 16,000 | Request Human Approval | Request Human Approval | no (vendor flagged, nobody approved it) |
+| INV-2006 | Bluebonnet Logistics | 15,500 | Request Human Approval | Proceed | yes |
+
+- Held for a human: **5 before, 3 after**. Paid automatically: **1 before, 3 after**. Decisions changed by learned memory: **2 of 6 payments**; nothing else changed.
+- Meko Self-learning log, the Bluebonnet precedent search (`context_search`): 3 searches before the review were **mid** (best score 0.6965, best source: past conversations, reason `partial_match`); 3 searches after were **high** (0.8585, best source: the new memory). `selflearning_verify` replayed the earlier search: `outcome: improved`, before mid 0.6965, after high 0.8585 (the replay counts as one extra search).
+- Postgres ledger after the run: 3 runs recorded (`cloud-nollm` 16 decisions imported, `cl1-before` 6, `cl1-after` 6), 2 human reviews; `ledger-sync` stored 1 CSV artifact and 5 per-vendor memories in Meko.
+
+Meko Cloud usage of the loop run (counted per call): 38 conversation turns (`conversation_add_message`), 11 conversations created, 12 `context_search`, 12 `memory_search`, 12 `knowledgebase_search`, 7 `memory_add` (2 human reviews, 5 ledger summaries), 1 `artifact_put`, 2 `knowledgebase_upload_document` (the policy file was already in the datapack, so nothing was re-sent), 1 `selflearning_status` and 1 `selflearning_query_log`. `selflearning_check.py` added one status, a few log pages, one shortfalls call and one verify. Wall time of the loop run: 51 seconds.
+
+Tests: 41 pass and 1 skip offline (was 20 pass and 1 skip; new: 17 loop and guard tests and 4 ledger tests, run on SQLite). With `PT_PG_DSN` pointing at a local PostgreSQL 17, 45 pass and 1 skip (the 4 ledger tests run on Postgres as well).
+
+Limits: 6 invoices and 2 human decisions are a demo, not a measurement of accuracy; the human reviews are synthetic; one before/after run was done and not repeated.

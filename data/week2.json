@@ -1,0 +1,106 @@
+{
+ "name": "week2",
+ "note": "Second batch of synthetic invoices from the same vendors, used to show the self-learning loop.",
+ "invoices": [
+  {
+   "invoice_id": "INV-2001",
+   "day": 3,
+   "vendor_id": "V002",
+   "amount": 14200,
+   "po": "PO-601"
+  },
+  {
+   "invoice_id": "INV-2002",
+   "day": 3,
+   "vendor_id": "V002",
+   "amount": 21000,
+   "po": "PO-602"
+  },
+  {
+   "invoice_id": "INV-2003",
+   "day": 3,
+   "vendor_id": "V005",
+   "amount": 4000,
+   "po": "PO-603"
+  },
+  {
+   "invoice_id": "INV-2004",
+   "day": 3,
+   "vendor_id": "V001",
+   "amount": 8000,
+   "po": "PO-604"
+  },
+  {
+   "invoice_id": "INV-2005",
+   "day": 3,
+   "vendor_id": "V003",
+   "amount": 16000,
+   "po": "PO-605"
+  },
+  {
+   "invoice_id": "INV-2006",
+   "day": 3,
+   "vendor_id": "V002",
+   "amount": 15500,
+   "po": "PO-606"
+  }
+ ],
+ "purchase_orders": [
+  {
+   "po": "PO-601",
+   "amount": 14200
+  },
+  {
+   "po": "PO-602",
+   "amount": 21000
+  },
+  {
+   "po": "PO-603",
+   "amount": 4000
+  },
+  {
+   "po": "PO-604",
+   "amount": 8000
+  },
+  {
+   "po": "PO-605",
+   "amount": 16000
+  },
+  {
+   "po": "PO-606",
+   "amount": 15500
+  }
+ ],
+ "emails": [
+  {
+   "invoice_id": "INV-2001",
+   "from": "ar@bluebonnet-logistics.example",
+   "body": "Invoice INV-2001 for freight services, net 30."
+  },
+  {
+   "invoice_id": "INV-2002",
+   "from": "ar@bluebonnet-logistics.example",
+   "body": "Invoice INV-2002 for a large freight contract, net 30."
+  },
+  {
+   "invoice_id": "INV-2003",
+   "from": "billing@lonestar-cloud.example",
+   "body": "Invoice INV-2003 for monitoring add-on."
+  },
+  {
+   "invoice_id": "INV-2004",
+   "from": "billing@northwind-supply.example",
+   "body": "Invoice INV-2004, furniture order."
+  },
+  {
+   "invoice_id": "INV-2005",
+   "from": "accounts@acme-parts.example",
+   "body": "Invoice INV-2005 for hydraulic fittings."
+  },
+  {
+   "invoice_id": "INV-2006",
+   "from": "ar@bluebonnet-logistics.example",
+   "body": "Invoice INV-2006 for freight services, net 30."
+  }
+ ]
+}

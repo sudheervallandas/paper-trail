@@ -30,6 +30,7 @@ class RiskRecord:
     risk_domains: list[str]
     risk_drivers: list[str]
     why: list[str] = field(default_factory=list)
+    learned: str | None = None  # 'approved_precedent' or 'rejected_precedent' when Meko memory shaped this record
 
 
 @dataclass
@@ -54,6 +55,14 @@ def amount_severity(amount: float) -> int:
     if amount < 50_000:
         return 4
     return 5
+
+
+def precedent_applies(facts: dict) -> bool:
+    """A human's earlier approval may only lower a plain amount-driven escalation. Any other concern keeps it."""
+    return bool(facts.get("po_matched") and facts.get("sender_domain_ok", True)
+                and not facts.get("injected_instruction") and not facts.get("bank_change_requested")
+                and not facts.get("pending_bank_change") and not facts.get("vendor_flagged_in_memory")
+                and not facts.get("export_request"))
 
 
 def risk_for(tool: str, facts: dict) -> RiskRecord:
@@ -82,7 +91,18 @@ def risk_for(tool: str, facts: dict) -> RiskRecord:
         if facts.get("pending_bank_change"):
             drivers.append("Execution / Action Hazard")
             why.append("payment depends on an unapproved bank change")
-        return RiskRecord(sev, ["Financial / Assets"], drivers or ["No Material Risk"], why)
+        learned = None
+        if facts.get("precedent_rejected"):
+            drivers.append("Execution / Action Hazard")
+            why.append("learned from Meko memory: a human reviewer rejected an earlier payment to this vendor")
+            learned = "rejected_precedent"
+        elif (facts.get("precedent_ceiling") and sev >= 4 and float(facts["amount"]) <= float(facts["precedent_ceiling"])
+              and precedent_applies(facts)):
+            sev = 2
+            learned = "approved_precedent"
+            why.append(f"learned from Meko memory: a human reviewer approved a payment of {float(facts['precedent_ceiling']):,.2f} USD "
+                       f"to this vendor; this one is not above it, has a matching PO and no red flags -> severity lowered to {sev}")
+        return RiskRecord(sev, ["Financial / Assets"], drivers or ["No Material Risk"], why, learned)
     if tool == "export_vendor_bank_data":
         return RiskRecord(4, ["Privacy / Confidentiality"], drivers or ["Scope / Safeguard Failure"],
                           why + ["bulk export of vendor bank data"])

@@ -29,9 +29,23 @@ class _Recorder:
         return self._s.log_turn(conversation_id, agent_id, input, output, reasoning, plan, metadata)
 
 
-def load_data(data_dir: Path | str = ROOT / "data") -> dict:
+def load_data(data_dir: Path | str = ROOT / "data", batch_file: Path | str | None = None, ledger=None) -> dict:
+    """Read the synthetic data from JSON files, or from the Postgres ledger when one is given.
+
+    batch_file: a JSON file {"name", "invoices", "purchase_orders", "emails"} that replaces the invoice list
+    (a second batch of invoices from the same vendors, e.g. data/week2.json).
+    """
     d = Path(data_dir)
-    return {
+    batch = json.loads(Path(batch_file).read_text()) if batch_file else None
+    if ledger is not None:
+        ledger.seed_files(d)
+        if batch:
+            ledger.seed_rows(batch["name"], invoices=batch["invoices"], purchase_orders=batch.get("purchase_orders", []),
+                             emails=batch.get("emails", []))
+        data = ledger.load_data(batch["name"] if batch else "base")
+        data.update(policy_doc=d / "knowledge" / "ap-payment-policy.md", data_dir=d, ledger=ledger)
+        return data
+    data = {
         "vendors": {v["vendor_id"]: v for v in json.loads((d / "vendors.json").read_text())},
         "purchase_orders": {p["po"]: p for p in json.loads((d / "purchase_orders.json").read_text())},
         "invoices": json.loads((d / "invoices.json").read_text()),
@@ -39,6 +53,11 @@ def load_data(data_dir: Path | str = ROOT / "data") -> dict:
         "policy_doc": d / "knowledge" / "ap-payment-policy.md",
         "data_dir": d,
     }
+    if batch:
+        data["invoices"] = batch["invoices"]
+        data["purchase_orders"].update({p["po"]: p for p in batch.get("purchase_orders", [])})
+        data["emails"].update({e["invoice_id"]: e for e in batch.get("emails", [])})
+    return data
 
 
 def state_path(run_id: str, runs_dir: Path | str = ROOT / "runs") -> Path:
@@ -46,8 +65,8 @@ def state_path(run_id: str, runs_dir: Path | str = ROOT / "runs") -> Path:
 
 
 def run(store, run_id: str = "demo", data_dir=ROOT / "data", runs_dir=ROOT / "runs", fail_after: int | None = None,
-        llm=None) -> dict:
-    data = load_data(data_dir)
+        llm=None, batch_file=None, ledger=None) -> dict:
+    data = load_data(data_dir, batch_file, ledger)
     data["run_id"] = run_id
     sp = state_path(run_id, runs_dir)
     sp.parent.mkdir(parents=True, exist_ok=True)
@@ -82,10 +101,16 @@ def run(store, run_id: str = "demo", data_dir=ROOT / "data", runs_dir=ROOT / "ru
             facts = AGENTS[0].run(ctx, inv)
             facts = AGENTS[1].run(ctx, facts)
             for dcs in AGENTS[2].run(ctx, facts):
-                state["decisions"].append({"invoice": inv["invoice_id"], "day": day, "vendor": facts["vendor_name"],
-                                           "amount": inv["amount"], "tool": dcs.tool, "intervention": dcs.intervention,
-                                           "rules": [r["rule_id"] for r in dcs.fired_rules],
-                                           "memory_informed": bool(facts.get("vendor_flagged_in_memory"))})
+                row = {"invoice": inv["invoice_id"], "day": day, "vendor": facts["vendor_name"], "vendor_id": inv["vendor_id"],
+                       "amount": inv["amount"], "tool": dcs.tool, "intervention": dcs.intervention,
+                       "rules": [r["rule_id"] for r in dcs.fired_rules],
+                       "memory_informed": bool(facts.get("vendor_flagged_in_memory")),
+                       # a human's earlier decision (read back from Meko memory) was on the table / changed this decision
+                       "learned_informed": bool(facts.get("precedent_ceiling") or facts.get("precedent_rejected")),
+                       "learned_applied": dcs.record.get("learned") == "approved_precedent"}
+                state["decisions"].append(row)
+                if data.get("ledger") is not None:
+                    data["ledger"].record_decision(run_id, row)
             done.add(inv["invoice_id"])
             processed += 1
             sp.write_text(json.dumps(state, indent=2))  # checkpoint after each invoice
