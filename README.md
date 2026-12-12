@@ -106,7 +106,11 @@ python -m paper_trail demo INV-1011 --datapack paper-trail-demo-2 --llm gemini -
 python -m paper_trail site --datapack paper-trail-demo                  # rebuild the web pages
 ```
 
-Open `site/index.html` in any browser: it is static HTML, no server, no JavaScript. For Meko Cloud set `MEKO_URL=https://mcp.mekodata.ai/mcp` and `MEKO_TOKEN` to your API key. Use a fresh `--datapack` name per demo so earlier runs' memories don't carry over.
+Open `site/index.html` in any browser: it is static HTML, no server, no JavaScript. For Meko Cloud set `MEKO_URL=https://mcp.mekodata.ai/mcp` and either `MEKO_TOKEN` or `MEKO_TOKEN_FILE` (path to a file holding your API key, so it never appears in a command line). The store adapts to Cloud's tool schemas (JSON-string metadata, presigned knowledge-base upload) automatically; the key is never printed or logged. Use a fresh `--datapack` name per demo so earlier runs' memories don't carry over.
+
+## Results on Meko Cloud (free tier)
+
+The same code, tests and demo were run against Meko Cloud: see [docs/cloud_run_results.md](docs/cloud_run_results.md). Screenshots are in `docs/screenshots/` and a 2-minute walkthrough video is [docs/demo.mp4](docs/demo.mp4).
 
 ## The web pages
 

@@ -8,6 +8,7 @@ The shared context here is the built-in in-memory store; the full project uses M
 from __future__ import annotations
 
 import html
+import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -20,6 +21,25 @@ from paper_trail.pipeline import run, token_summary
 from paper_trail.site import build_site
 
 HERE = Path(__file__).resolve().parent
+
+# Optional (local use only): PT_STORE=meko runs the same demo against Meko (local server or Meko Cloud, set
+# MEKO_URL and MEKO_TOKEN / MEKO_TOKEN_FILE). The hosted Space never sets this and uses the in-memory store.
+_MEKO_CACHE: dict = {}
+
+
+def _meko_site() -> Path:
+    """Run the demo once against Meko in a fresh datapack and reuse the built pages (saves free-tier quota)."""
+    if "site" not in _MEKO_CACHE:
+        import uuid
+        from paper_trail.context import MekoStore
+        tmp = Path(tempfile.mkdtemp(prefix="paper-trail-meko-"))
+        rid = "app-" + uuid.uuid4().hex[:6]
+        llm = NullLLM()
+        with MekoStore("pt-" + rid) as store:
+            state = run(store, rid, runs_dir=tmp / "runs", llm=llm)
+            site = build_site(store, rid, runs_dir=tmp / "runs", out_dir=tmp / "site", llm=None)
+        _MEKO_CACHE.update(site=site, state=state)
+    return _MEKO_CACHE["site"]
 INTRO = """
 # Paper Trail
 **Accounts-payable agents that can show their work, and that learn from each other's near misses.**
@@ -40,6 +60,15 @@ def _frame(path: Path, height: int = 900) -> str:
 
 
 def run_demo(user_key: str, invoice: str):
+    if os.environ.get("PT_STORE") == "meko":
+        site, state = _meko_site(), _MEKO_CACHE["state"]
+        invoices = list(dict.fromkeys(d["invoice"] for d in state["decisions"]))
+        inv = invoice if invoice in invoices else "INV-1013"
+        tok = token_summary(state)
+        summary = (f"**{len(state['decisions'])} decisions across {len(invoices)} invoices, stored in Meko ({os.environ.get('MEKO_URL', 'local')}).** "
+                   f"Gemini off here (the guard alone decides). Context sent per risk check is about {tok['reduction_pct']}% smaller (estimate). All data is synthetic.")
+        return (summary, gr.update(choices=invoices, value=inv), _frame(site / "index.html"),
+                _frame(site / "explain" / f"{inv}.html", 1000), _frame(site / "audit.html"))
     tmp = Path(tempfile.mkdtemp(prefix="paper-trail-"))
     key = (user_key or "").strip()
     llm = GeminiLLM(key, cache_path=tmp / "cache.json") if key else NullLLM()
@@ -62,6 +91,9 @@ def run_demo(user_key: str, invoice: str):
 
 
 def show_invoice(user_key: str, invoice: str):
+    if os.environ.get("PT_STORE") == "meko":
+        page = _meko_site() / "explain" / f"{invoice}.html"
+        return _frame(page, 1000) if page.exists() else "<p>Unknown invoice.</p>"
     tmp = Path(tempfile.mkdtemp(prefix="paper-trail-"))
     key = (user_key or "").strip()
     llm = GeminiLLM(key, cache_path=tmp / "cache.json") if key else NullLLM()

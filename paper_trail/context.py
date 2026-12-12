@@ -104,7 +104,14 @@ class LocalStore:
 def _meko_token() -> str:
     tok = os.environ.get("MEKO_TOKEN")
     if tok:
-        return tok
+        return tok.strip()
+    tok_file = os.environ.get("MEKO_TOKEN_FILE")
+    if tok_file:
+        with open(os.path.expanduser(tok_file)) as fh:
+            tok = fh.read().strip()
+        if tok:
+            return tok
+        raise RuntimeError("MEKO_TOKEN_FILE is empty")
     exe = os.path.expanduser("~/.local/bin/meko")
     out = subprocess.run([exe, "token"], capture_output=True, text=True, check=True).stdout.strip()
     return out.split()[-1]
@@ -118,7 +125,8 @@ class MekoStore:
     """Synchronous wrapper around the Meko MCP endpoint (local open-source Meko or Meko Cloud).
 
     MEKO_URL defaults to the local server (http://127.0.0.1:7777/mcp). For Meko Cloud set
-    MEKO_URL=https://mcp.mekodata.ai/mcp and MEKO_TOKEN to a user API key.
+    MEKO_URL=https://mcp.mekodata.ai/mcp and MEKO_TOKEN (or MEKO_TOKEN_FILE, a path to a file
+    holding the key) to a user API key. The key is never printed or logged.
     """
     backend = "meko"
 
@@ -127,6 +135,7 @@ class MekoStore:
         self.datapack_name = datapack_name
         self.datapack_id: str | None = None
         self._portal_cm = None
+        self._written: dict[str, int] = {}
 
     # lifecycle ---------------------------------------------------------
     def __enter__(self):
@@ -142,6 +151,7 @@ class MekoStore:
         self._session_cm = self._portal.wrap_async_context_manager(ClientSession(read, write))
         self._session = self._session_cm.__enter__()
         self._portal.call(self._session.initialize)
+        self._load_schemas()
         self._ensure_datapack()
         return self
 
@@ -155,8 +165,25 @@ class MekoStore:
         if self._portal_cm is not None:
             self._portal_cm.__exit__(None, None, None)
 
+    def _load_schemas(self):
+        """Meko Cloud and the local server differ slightly (e.g. Cloud wants metadata as a JSON string).
+        Read each tool's schema once and adapt the arguments to it."""
+        self._schemas: dict[str, dict] = {}
+        for t in self._portal.call(self._session.list_tools).tools:
+            self._schemas[t.name] = t.inputSchema.get("properties", {})
+
+    def _wants_string(self, tool: str, key: str) -> bool:
+        spec = self._schemas.get(tool, {}).get(key)
+        if not spec:
+            return False
+        types = [spec.get("type")] + [x.get("type") for x in spec.get("anyOf", [])]
+        return "string" in types and not ({"object", "array", "integer"} & set(types))
+
     def call(self, tool: str, args: dict) -> Any:
         args = {k: v for k, v in args.items() if v is not None}
+        for k, v in list(args.items()):
+            if not isinstance(v, str) and self._wants_string(tool, k):
+                args[k] = json.dumps(v, default=str) if isinstance(v, (dict, list)) else str(v)
         res = self._portal.call(self._session.call_tool, tool, args)
         text = "".join(getattr(c, "text", "") for c in res.content)
         try:
@@ -190,12 +217,22 @@ class MekoStore:
             "conversation_id": conversation_id, "agent_id": agent_id, "input": input, "output": output,
             "reasoning": reasoning, "plan": plan, "metadata": metadata, "datapack_id": self.datapack_id,
             "seed": metadata.get("seed")})
+        self._written[conversation_id] = self._written.get(conversation_id, 0) + 1
         return out.get("message_id", "")
 
     def get_turns(self, conversation_id, agent_id):
-        out = self.call("conversation_get", {"conversation_id": conversation_id, "agent_id": agent_id,
-                                             "include_messages": True, "limit": 200, "datapack_id": self.datapack_id})
-        return out.get("messages", [])
+        # Meko Cloud writes turns in the background ("queued"), so a read right after a write can be short.
+        # Wait (briefly) until the stored count matches what the conversation reports.
+        import time
+        for attempt in range(15):
+            out = self.call("conversation_get", {"conversation_id": conversation_id, "agent_id": agent_id,
+                                                 "include_messages": True, "limit": 200, "datapack_id": self.datapack_id})
+            msgs = out.get("messages", [])
+            expected = max(int(out.get("message_count") or 0), self._written.get(conversation_id, 0))
+            if msgs and len(msgs) >= expected:
+                break
+            time.sleep(2)
+        return msgs
 
     def remember(self, conversation_id, agent_id, text, metadata=None):
         out = self.call("memory_add", {"text": text, "agent_id": agent_id, "metadata": metadata or {},
@@ -213,8 +250,24 @@ class MekoStore:
                                             "conversation_id": conversation_id, "datapack_id": self.datapack_id})
 
     def add_knowledge(self, conversation_id, path):
+        if "knowledgebase_upload_file" not in self._schemas and "knowledgebase_upload_document" in self._schemas:
+            return self._upload_cloud(conversation_id, path)
         return self.call("knowledgebase_upload_file", {"path": os.path.abspath(path), "conversation_id": conversation_id,
                                                        "datapack_id": self.datapack_id})
+
+    def _upload_cloud(self, conversation_id, path):
+        """Meko Cloud: ask for a presigned URL, then POST the file bytes to it (multipart)."""
+        import hashlib
+        import httpx
+        data = open(path, "rb").read()
+        up = self.call("knowledgebase_upload_document", {
+            "filename": os.path.basename(path), "size": len(data), "content_hash": hashlib.sha256(data).hexdigest(),
+            "conversation_id": conversation_id, "content_head_base64": base64.b64encode(data[:3072]).decode(),
+            "datapack_id": self.datapack_id})
+        fields = up["fields"] if isinstance(up.get("fields"), dict) else dict(up.get("fields", []))
+        resp = httpx.post(up["url"], data=fields, files={"file": (os.path.basename(path), data)}, timeout=60)
+        resp.raise_for_status()
+        return up
 
     def search_knowledge(self, conversation_id, agent_id, query, limit=3):
         out = self.call("knowledgebase_search", {"query": query, "agent_id": agent_id, "limit": limit,

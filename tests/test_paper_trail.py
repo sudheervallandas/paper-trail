@@ -111,3 +111,15 @@ def test_meko_end_to_end(tmp_path):
         md, path, h = audit_report(store, rid, runs_dir=tmp_path, out_dir=tmp_path)
         assert h
         assert "refused to do it" in explain(store, "INV-1007", rid, runs_dir=tmp_path)
+
+
+def test_meko_token_file_and_schema_adaptation(tmp_path, monkeypatch):
+    from paper_trail import context as C
+    f = tmp_path / "tok"
+    f.write_text("  not-a-real-key\n")
+    monkeypatch.delenv("MEKO_TOKEN", raising=False)
+    monkeypatch.setenv("MEKO_TOKEN_FILE", str(f))
+    assert C._meko_token() == "not-a-real-key"
+    s = C.MekoStore.__new__(C.MekoStore)
+    s._schemas = {"t": {"metadata": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "plan": {"type": "array"}, "n": {"type": "integer"}}}
+    assert s._wants_string("t", "metadata") and not s._wants_string("t", "plan") and not s._wants_string("t", "n")
