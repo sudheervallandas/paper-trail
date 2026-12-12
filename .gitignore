@@ -9,3 +9,6 @@ site/
 .env.*
 *.env
 .env.gemini
+*.pem
+*.key
+secrets*

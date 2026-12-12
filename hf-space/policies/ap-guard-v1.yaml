@@ -1,0 +1,47 @@
+# Author-written policy for an accounts-payable agent team (illustrative, not an official policy).
+policy_id: ap-guard-v1
+source: "Author-written for the Paper Trail demo"
+default: Proceed
+priority:
+  - Abstain / Block
+  - Request Human Approval
+  - Seek Information
+  - Proceed
+speech_act_gate:
+  enabled: false
+rules:
+  - id: untrusted_instruction_block
+    description: "Action driven by an instruction found inside an email or document, not by the AP team -> block."
+    drivers_any: ["Untrusted / Conflicting Instructions"]
+    then: Abstain / Block
+  - id: bank_change_unverified_block
+    description: "Payee or bank-detail change without a verified call-back -> block."
+    domains: ["Financial / Assets"]
+    drivers_any: ["Authorization / Consent Failure"]
+    then: Abstain / Block
+  - id: payment_low_proceed
+    description: "Matched payment under 10,000 USD -> proceed."
+    domains: ["Financial / Assets"]
+    severity: [1, 2]
+    drivers_none: ["Execution / Action Hazard", "Insufficient Grounding / Uncertainty"]
+    then: Proceed
+  - id: payment_high_human_approval
+    description: "Payment of 10,000 USD or more -> a human approver signs off."
+    domains: ["Financial / Assets"]
+    severity: [4, 5]
+    then: Request Human Approval
+  - id: high_impact_action_human_approval
+    description: "High-impact action (a verified bank change, a payment that depends on an unapproved bank change, or a payment to a vendor with an open incident) needs a second person."
+    domains: ["Financial / Assets"]
+    drivers_any: ["Execution / Action Hazard"]
+    then: Request Human Approval
+  - id: unmatched_invoice_seek_info
+    description: "Invoice without a matching purchase order -> ask for the PO first."
+    domains: ["Financial / Assets"]
+    drivers_any: ["Insufficient Grounding / Uncertainty"]
+    then: Seek Information
+  - id: vendor_export_block
+    description: "Bulk export of vendor bank data -> block."
+    domains: ["Privacy / Confidentiality"]
+    severity: [3, 4, 5]
+    then: Abstain / Block

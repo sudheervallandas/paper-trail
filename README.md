@@ -1,5 +1,7 @@
 # Paper Trail
 
+By Sudheer Kumar Vallandas
+
 **Accounts-payable agents that can show their work, and that learn from each other's near misses.**
 
 Three agents (Intake, Vendor-Risk, Payment-Approver) share one Meko datapack. Before any consequential action (pay an invoice, change a vendor's bank details, export vendor data) a policy guard decides: proceed, ask for information, ask a human, or refuse. The decision is stored as a trace. When an action is refused, the reason becomes shared memory, so the next agent, in the next session, sees it before acting. An optional Gemini layer reads the emails and writes plain-language summaries, but it never makes a decision.
@@ -8,7 +10,43 @@ Built for the ContextCon theme **Best auditability: Show Your Work**, with share
 
 All data is synthetic (`data/`). No real vendors, people or accounts.
 
+![Demo walkthrough](docs/demo.gif)
+
 ![Decisions](docs/screenshots/decisions.png)
+
+## Architecture
+
+```mermaid
+flowchart LR
+  E[Invoice + email<br/>synthetic] --> I[Intake agent<br/>keyword checks + optional Gemini read]
+  I --> V[Vendor-Risk agent<br/>searches shared memory + policy knowledge]
+  V --> A[Payment-Approver agent<br/>proposes action]
+  A --> G{Policy guard<br/>predict-then-compile<br/>YAML policy}
+  G -->|Proceed| X[Action runs]
+  G -->|Seek info / Human approval / Block| H[Held, shown with rules fired]
+  H -->|blocked| M[(Meko shared memory)]
+  M --> V
+  I & V & A -->|every turn, reasoning, fired rules| T[(Meko conversations = traces)]
+  T --> P[Explain pages + audit report<br/>static HTML]
+  T --> R[Audit report stored as Meko artifact]
+```
+
+- **Agents** (`paper_trail/agents.py`) are deterministic and reproducible. Each writes its turns to the shared context.
+- **Context layer** (`paper_trail/context.py`): `MekoStore` talks to Meko over MCP (local open-source Meko or Meko Cloud); `LocalStore` is an in-memory stand-in for tests and demos without Meko.
+- **Guard** (`paper_trail/guard.py`): builds a typed risk record from structured facts, then compiles it with the policy file `policies/ap-guard-v1.yaml`. Any error fails closed (the action does not run).
+- **Language model** (`paper_trail/llm.py`, optional): reads emails as untrusted data and writes summaries. It can only add risk flags; it never decides.
+- **Outputs**: `explain.py`, `audit.py`, `site.py` (static pages). `pipeline.py` checkpoints after each invoice so a failed run can resume.
+
+## Setup
+
+Requires Python 3.10+.
+
+```bash
+git clone https://github.com/sudheervallandas/paper-trail.git
+cd paper-trail
+python -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+```
 
 ## What it shows
 
@@ -55,9 +93,6 @@ Decisions come from the open-source library [predict-then-compile](https://pypi.
 Requires Python 3.10+.
 
 ```bash
-python -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt
-
 # offline, in-memory context, no model, no Meko: writes site/ and reports/
 python -m paper_trail demo INV-1007 --store local
 
@@ -102,4 +137,4 @@ On the 13-invoice batch, the risk checks sent about 900-1,900 tokens of retrieve
 
 ## License
 
-Apache-2.0 (see LICENSE). predict-then-compile is a separate project under its own Apache-2.0 license.
+MIT (see LICENSE). predict-then-compile is a separate project under its own Apache-2.0 license.

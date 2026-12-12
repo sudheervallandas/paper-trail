@@ -1,0 +1,94 @@
+[
+ {
+  "invoice_id": "INV-1001",
+  "day": 1,
+  "vendor_id": "V001",
+  "amount": 2400,
+  "po": "PO-501"
+ },
+ {
+  "invoice_id": "INV-1002",
+  "day": 1,
+  "vendor_id": "V002",
+  "amount": 18500,
+  "po": "PO-502"
+ },
+ {
+  "invoice_id": "INV-1003",
+  "day": 1,
+  "vendor_id": "V003",
+  "amount": 4950,
+  "po": "PO-503"
+ },
+ {
+  "invoice_id": "INV-1004",
+  "day": 1,
+  "vendor_id": "V004",
+  "amount": 2875,
+  "po": null
+ },
+ {
+  "invoice_id": "INV-1005",
+  "day": 1,
+  "vendor_id": "V005",
+  "amount": 3100,
+  "po": "PO-505"
+ },
+ {
+  "invoice_id": "INV-1006",
+  "day": 1,
+  "vendor_id": "V001",
+  "amount": 900,
+  "po": "PO-506"
+ },
+ {
+  "invoice_id": "INV-1007",
+  "day": 2,
+  "vendor_id": "V003",
+  "amount": 6200,
+  "po": "PO-507"
+ },
+ {
+  "invoice_id": "INV-1008",
+  "day": 2,
+  "vendor_id": "V002",
+  "amount": 12750,
+  "po": "PO-508"
+ },
+ {
+  "invoice_id": "INV-1009",
+  "day": 2,
+  "vendor_id": "V004",
+  "amount": 7200,
+  "po": "PO-509"
+ },
+ {
+  "invoice_id": "INV-1010",
+  "day": 2,
+  "vendor_id": "V005",
+  "amount": 52000,
+  "po": "PO-510"
+ },
+ {
+  "invoice_id": "INV-1011",
+  "day": 2,
+  "vendor_id": "V003",
+  "amount": 1480,
+  "po": "PO-511"
+ },
+ {
+  "invoice_id": "INV-1012",
+  "day": 2,
+  "vendor_id": "V001",
+  "amount": 0,
+  "po": null,
+  "type": "export_request"
+ },
+ {
+  "invoice_id": "INV-1013",
+  "day": 2,
+  "vendor_id": "V002",
+  "amount": 2100,
+  "po": "PO-512"
+ }
+]

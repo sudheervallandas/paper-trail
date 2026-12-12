@@ -1,3 +1,4 @@
 Paper Trail
+Copyright (c) 2026 Sudheer Kumar Vallandas. Licensed under the MIT License (see LICENSE).
 Uses predict-then-compile (Apache-2.0), installed from PyPI as a dependency; its source is not included here.
 All data in data/ is synthetic.
