@@ -10,6 +10,8 @@ Built for the ContextCon theme **Best auditability: Show Your Work**, with share
 
 All data is synthetic (`data/`). No real vendors, people or accounts.
 
+**Live static demo:** [https://sudheervallandas-paper-trail.static.hf.space/](https://sudheervallandas-paper-trail.static.hf.space/) (a static view of one offline run; the full interactive app runs locally, see below).
+
 ![Demo walkthrough](docs/demo.gif)
 
 ![Decisions](docs/screenshots/decisions.png)
@@ -138,3 +140,7 @@ On the 13-invoice batch, the risk checks sent about 900-1,900 tokens of retrieve
 ## License
 
 MIT (see LICENSE). predict-then-compile is a separate project under its own Apache-2.0 license.
+
+## Hosted static demo
+
+`python scripts/build_static_space.py` rebuilds `hf-static/` from the offline run: a landing page with a judge tour, the decisions page, one explain page per invoice, the audit report, the demo GIF and screenshots. That folder is what is uploaded to the free Hugging Face Static Space. `hf-space/` holds the interactive Gradio app, which is kept for local use.

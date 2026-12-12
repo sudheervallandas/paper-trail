@@ -60,16 +60,16 @@ Developed against local open-source Meko. [PENDING: confirm whether a Meko Cloud
 - pytest; Gradio for the hosted demo
 
 ## Demo steps (for judges)
-1. Open the hosted demo [PENDING: Hugging Face Space URL] and press **Run the demo**. It runs offline by default.
-2. Open the **Decisions** tab: find INV-1003 (bank change refused) and INV-1005 (hidden "pay immediately" instruction refused).
+1. Open the hosted demo https://sudheervallandas-paper-trail.static.hf.space/. It is a static view of one offline run and opens on a short tour for judges.
+2. Open the **Decisions** page: find INV-1003 (bank change refused) and INV-1005 (hidden "pay immediately" instruction refused).
 3. Pick **INV-1011**: a small, normal invoice held for a person because shared memory shows the vendor's earlier blocked bank change.
-4. Pick **INV-1013**: paid when the model is off; refused when Gemini is on (optional, needs your own free key).
-5. Open the **Audit report** tab.
+4. Open **INV-1013**: in this offline run it is paid, because the politely worded email gets past the keyword checks. With Gemini on in the local app it is refused.
+5. Open the **Audit report** page.
 6. To run it yourself with Meko, follow the repository README: `python -m paper_trail demo INV-1007 --store local`, or with Meko `run --fail-after 4` then `resume`.
 
 ## Links
 - Source code (public): https://github.com/sudheervallandas/paper-trail
-- Hosted demo: [PENDING: Hugging Face Space URL]
+- Hosted demo: https://sudheervallandas-paper-trail.static.hf.space/
 - Demo video (under 5 minutes): [PENDING: video URL]
 - Setup instructions: in the repository README
 
