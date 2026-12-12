@@ -28,6 +28,9 @@ def learning_loop(store, reviews: list[dict], batch_file, week1_state: dict | No
                   runs_dir=ROOT / "runs", data_dir=ROOT / "data", ledger=None) -> dict:
     """1) week-1 decisions exist (given, or run now); 2) run batch 2 BEFORE the humans' decisions are stored;
     3) store the humans' decisions in Meko memory; 4) run batch 2 again AFTER. Same invoices, same code."""
+    if ledger is None:
+        from .ledger import Ledger
+        ledger = Ledger(":memory:")  # reviews must be on record for precedents to count
     if week1_state is None:
         week1_state = run(store, f"{tag}-week1", data_dir=data_dir, runs_dir=runs_dir, ledger=ledger)
     elif ledger is not None:

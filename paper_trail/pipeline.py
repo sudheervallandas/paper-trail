@@ -15,6 +15,10 @@ class SimulatedCrash(RuntimeError):
     pass
 
 
+class CheckpointMismatch(RuntimeError):
+    pass
+
+
 class _Recorder:
     """Pass-through store wrapper that keeps a plain transcript for the no-shared-context baseline."""
 
@@ -70,8 +74,15 @@ def run(store, run_id: str = "demo", data_dir=ROOT / "data", runs_dir=ROOT / "ru
     data["run_id"] = run_id
     sp = state_path(run_id, runs_dir)
     sp.parent.mkdir(parents=True, exist_ok=True)
-    state = json.loads(sp.read_text()) if sp.exists() else {"run_id": run_id, "backend": store.backend, "days": {},
-                                                            "decisions": [], "tokens": [], "resumed": 0}
+    fresh = {"run_id": run_id, "backend": store.backend, "store_id": store.store_id, "days": {},
+             "decisions": [], "tokens": [], "resumed": 0}
+    state = json.loads(sp.read_text()) if sp.exists() else fresh
+    if state.get("store_id") not in (None, store.store_id):
+        if store.backend == "local" or state.get("backend") == "local":
+            state = fresh  # the in-memory store that made this checkpoint is gone: start over
+        else:
+            raise CheckpointMismatch(f"{sp} was written for another Meko datapack; use a new --run-id or the same --datapack")
+    state.setdefault("store_id", store.store_id)
     transcript: list[str] = []
     rec = _Recorder(store, transcript)
     policy_text = Path(data["policy_doc"]).read_text()

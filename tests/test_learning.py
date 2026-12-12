@@ -68,12 +68,17 @@ def test_baseline_unchanged_without_reviews(tmp_path):
 
 
 def test_review_of_a_payment_that_was_not_held_is_refused(tmp_path):
+    from paper_trail.ledger import Ledger
     store = LocalStore()
     st = run(store, "w", runs_dir=tmp_path)
     with pytest.raises(ValueError):
-        learning.apply_reviews(store, [{"invoice_id": "INV-1001", "decision": "approve", "reviewer": "x"}], st["decisions"], load_data())
+        learning.apply_reviews(store, [{"invoice_id": "INV-1001", "decision": "approve", "reviewer": "x"}], st["decisions"], load_data(),
+                               ledger=Ledger(":memory:"))
     with pytest.raises(ValueError):
-        learning.apply_reviews(store, [{"invoice_id": "INV-1002", "decision": "maybe", "reviewer": "x"}], st["decisions"], load_data())
+        learning.apply_reviews(store, [{"invoice_id": "INV-1002", "decision": "maybe", "reviewer": "x"}], st["decisions"], load_data(),
+                               ledger=Ledger(":memory:"))
+    with pytest.raises(ValueError):  # a review that is not on record would be ignored later, so refuse it up front
+        learning.apply_reviews(store, [{"invoice_id": "INV-1002", "decision": "approve", "reviewer": "x"}], st["decisions"], load_data())
 
 
 def base_facts(**kw):

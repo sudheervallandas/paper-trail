@@ -10,6 +10,8 @@ The loop, in four steps:
 Meko's own self-learning tools (selflearning_status / shortfalls / verify) measure steps 1 and 4: searches that
 found nothing are listed as shortfalls, a memory is added as the fix, and a replay shows the match improved.
 
+Trust: a precedent found in Meko counts only if the ledger confirms the review (verify_precedent).
+
 Safety limits (enforced in guard.risk_for, not here): a precedent only lowers the severity of a plain
 amount-driven escalation. It never overrides a refusal, an injected instruction, a bank-change request, an
 unmatched PO, a vendor flagged in shared memory, or a payment above the approved amount. A rejection only ever
@@ -66,15 +68,37 @@ def _memory_bucket(res: Any) -> list[dict]:
     return []
 
 
-def lookup_precedents(store, conv: str, agent_id: str, vendor_id: str, vendor_name: str) -> dict:
-    """One context_search per vendor (the call Meko's self-learning log counts)."""
+INVOICE_RE = re.compile(r"create_payment on (INV-[0-9A-Za-z-]+)")
+
+
+def verify_precedent(p: dict, vendor_id: str, ledger) -> dict | None:
+    """Meko finds the precedent; the ledger (system of record) confirms it.
+
+    Anyone who can write to the datapack could add a memory that looks like a human approval. So a precedent counts
+    only if the ledger holds a review with the same invoice, vendor and outcome, and the approved amount is taken from
+    the ledger, not from the memory text. Without a ledger, no precedent counts (fail closed).
+    """
+    if ledger is None:
+        return None
+    m = INVOICE_RE.search(p["text"])
+    row = ledger.review_for(m.group(1)) if m else None
+    want = "approve" if p["outcome"] == "approved" else "reject"
+    if not row or row["vendor_id"] != vendor_id or row["decision"] != want:
+        return None
+    return {**p, "ceiling": float(row["amount"]) if want == "approve" else None, "invoice": m.group(1)}
+
+
+def lookup_precedents(store, conv: str, agent_id: str, vendor_id: str, vendor_name: str, ledger=None) -> dict:
+    """One context_search per vendor (the call Meko's self-learning log counts), then ledger verification."""
     res = store.search_context(conv, agent_id, precedent_query(vendor_id, vendor_name), limit=10)
-    found = [p for p in (parse_precedent(m, vendor_id) for m in _memory_bucket(res)) if p]
+    raw = [p for p in (parse_precedent(m, vendor_id) for m in _memory_bucket(res)) if p]
+    found = [v for v in (verify_precedent(p, vendor_id, ledger) for p in raw) if v]
     approved = [p["ceiling"] for p in found if p["outcome"] == "approved" and p["ceiling"]]
     best = max([p["score"] for p in found if isinstance(p.get("score"), (int, float))], default=None)
     return {"ceiling": max(approved) if approved else None,
             "rejected": any(p["outcome"] == "rejected" for p in found),
-            "evidence": [p["text"] for p in found][:2], "best_score": best, "searched": True}
+            "evidence": [p["text"] for p in found][:2], "best_score": best, "searched": True,
+            "unverified_ignored": len(raw) - len(found)}
 
 
 def review_queue(decisions: list[dict]) -> list[dict]:
@@ -84,6 +108,8 @@ def review_queue(decisions: list[dict]) -> list[dict]:
 
 def apply_reviews(store, reviews: list[dict], decisions: list[dict], data: dict, review_id: str = "review", ledger=None) -> list[dict]:
     """Write each human decision to Meko memory (the learning step), trace it, and record it in the ledger."""
+    if ledger is None:
+        raise ValueError("reviews must be recorded in the ledger (pass --ledger); unrecorded precedents are ignored")
     queue = {d["invoice"]: d for d in review_queue(decisions)}
     conv = store.start_conversation("reviewer", f"{review_id}-human-review", "Human review of held payments")
     invs = {i["invoice_id"]: i for i in data["invoices"]}
@@ -96,6 +122,9 @@ def apply_reviews(store, reviews: list[dict], decisions: list[dict], data: dict,
         inv = invs[r["invoice_id"]]
         vendor = data["vendors"][inv["vendor_id"]]
         text = precedent_text(r, inv, vendor)
+        ledger.record_review({"invoice_id": inv["invoice_id"], "tool": "create_payment", "decision": r["decision"],
+                              "reviewer": r["reviewer"], "note": r.get("note", ""), "vendor_id": vendor["vendor_id"],
+                              "amount": float(inv["amount"]), "memory_id": None})  # system of record first
         mid = store.remember(conv, "reviewer", text, {"kind": "human_review", "vendor_id": vendor["vendor_id"],
                                                       "invoice": inv["invoice_id"], "outcome": r["decision"]})
         store.log_turn(conv, "reviewer", input=f"Held payment {inv['invoice_id']} ({vendor['name']}, {inv['amount']:,.2f} USD)",
@@ -106,7 +135,6 @@ def apply_reviews(store, reviews: list[dict], decisions: list[dict], data: dict,
                                  "outcome": r["decision"], "memory_id": mid, "seed": f"{review_id}-{inv['invoice_id']}-review"})
         row = {"invoice_id": inv["invoice_id"], "tool": "create_payment", "decision": r["decision"], "reviewer": r["reviewer"],
                "note": r.get("note", ""), "vendor_id": vendor["vendor_id"], "amount": float(inv["amount"]), "memory_id": mid}
-        if ledger is not None:
-            ledger.record_review(row)
+        ledger.record_review(row)  # now with the Meko memory id
         out.append(row)
     return out

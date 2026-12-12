@@ -117,6 +117,11 @@ class Ledger:
         self._upsert("reviews", ["invoice_id", "tool"], {k: r.get(k) for k in
                      ("invoice_id", "tool", "decision", "reviewer", "note", "vendor_id", "amount", "memory_id")})
 
+    def review_for(self, invoice_id: str, tool: str = "create_payment") -> dict | None:
+        rows = self._q(f"SELECT decision, vendor_id, amount, reviewer FROM reviews WHERE invoice_id = {self.ph} AND tool = {self.ph}",
+                       (invoice_id, tool))
+        return dict(zip(("decision", "vendor_id", "amount", "reviewer"), rows[0])) if rows else None
+
     def import_state(self, run_id: str, state: dict):
         """Copy the decisions of an earlier run (its checkpoint file) into the ledger."""
         for d in state["decisions"]:

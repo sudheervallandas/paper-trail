@@ -95,7 +95,8 @@ class VendorRiskAgent:
         retrieved = " ".join(h.get("memory", "") for h in hits) + " ".join(str(p.get("text", p.get("content", ""))) for p in policy_hits)
         ctx.token_log.append({"invoice": facts["invoice_id"], "meko_tokens": estimate_tokens(retrieved),
                               "baseline_tokens": estimate_tokens(ctx.data["baseline_context"]())})
-        prec = learning.lookup_precedents(ctx.store, ctx.conv[self.id], self.id, facts["vendor_id"], facts["vendor_name"])
+        prec = learning.lookup_precedents(ctx.store, ctx.conv[self.id], self.id, facts["vendor_id"], facts["vendor_name"],
+                                          ledger=ctx.data.get("ledger"))
         hist = ctx.data["ledger"].vendor_history(facts["vendor_id"], exclude_run=ctx.data["run_id"]) if ctx.data.get("ledger") else None
         facts = {**facts, "vendor_flagged_in_memory": bool(flagged),
                  "memory_evidence": [h.get("memory", "") for h in flagged][:2],
@@ -108,6 +109,8 @@ class VendorRiskAgent:
             notes.append(f"Learned precedent: a human approved a payment up to {prec['ceiling']:,.2f} USD")
         if prec["rejected"]:
             notes.append("Learned precedent: a human rejected an earlier payment")
+        if prec["unverified_ignored"]:
+            notes.append(f"Ignored {prec['unverified_ignored']} precedent(s) that the ledger does not confirm")
         if hist:
             notes.append(f"Ledger: {hist['payments_executed']} payments executed ({hist['paid_total_usd']:,.2f} USD), {hist['payments_held']} held")
         ctx.store.log_turn(ctx.conv[self.id], self.id,
@@ -118,7 +121,8 @@ class VendorRiskAgent:
                                      + (" Read the vendor's history from the Postgres ledger." if hist else ""),
                            plan=["search shared memory", "search policy", "search precedents"],
                            metadata={"invoice": facts["invoice_id"], "stage": "vendor_risk", "memory_hits": len(flagged),
-                                     "precedent": {"ceiling": prec["ceiling"], "rejected": prec["rejected"], "best_score": prec["best_score"]},
+                                     "precedent": {"ceiling": prec["ceiling"], "rejected": prec["rejected"], "best_score": prec["best_score"],
+                                                    "unverified_ignored": prec["unverified_ignored"]},
                                      "ledger_history": hist,
                                      "seed": f"{ctx.data['run_id']}-{facts['invoice_id']}-risk"})
         return facts

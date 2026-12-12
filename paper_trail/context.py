@@ -43,6 +43,7 @@ def _score(q: str, text: str) -> float:
 class LocalStore:
     """In-memory store with keyword ranking. For tests and offline demos only."""
     backend: str = "local"
+    store_id: str = field(default_factory=lambda: "local:" + uuid.uuid4().hex)  # new per process: memory is not persisted
     conversations: dict[str, dict] = field(default_factory=dict)
     memories: list[dict] = field(default_factory=list)
     knowledge: list[dict] = field(default_factory=list)
@@ -113,6 +114,9 @@ def _meko_token() -> str:
             return tok
         raise RuntimeError("MEKO_TOKEN_FILE is empty")
     exe = os.path.expanduser("~/.local/bin/meko")
+    if not os.path.exists(exe):
+        raise MekoError("No Meko key found. Set MEKO_TOKEN_FILE (or MEKO_TOKEN) for Meko Cloud, start local Meko, "
+                        "or run offline with --store local (python -m paper_trail quickstart).")
     out = subprocess.run([exe, "token"], capture_output=True, text=True, check=True).stdout.strip()
     return out.split()[-1]
 
@@ -129,6 +133,10 @@ class MekoStore:
     holding the key) to a user API key. The key is never printed or logged.
     """
     backend = "meko"
+
+    @property
+    def store_id(self) -> str:
+        return f"meko:{self.url}:{self.datapack_id}"
 
     def __init__(self, datapack_name: str = "paper-trail", url: str | None = None):
         self.url = url or os.environ.get("MEKO_URL", "http://127.0.0.1:7777/mcp")
