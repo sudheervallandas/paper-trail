@@ -50,4 +50,6 @@ Meko Cloud usage of the loop run (counted per call): 38 conversation turns (`con
 
 Tests: 41 pass and 1 skip offline (was 20 pass and 1 skip; new: 17 loop and guard tests and 4 ledger tests, run on SQLite). With `PT_PG_DSN` pointing at a local PostgreSQL 17, 45 pass and 1 skip (the 4 ledger tests run on Postgres as well).
 
+Code hardened after this run (no new Cloud calls): a precedent found in Meko now counts only if the ledger confirms the review, and the approved amount is read from the ledger. In this run both reviews were in the Postgres ledger with the same amounts, so the hardened code gives the same 6 decisions; the offline `quickstart` reproduces the table. Current test counts: 49 pass and 1 skip offline, 53 pass and 1 skip with `PT_PG_DSN`.
+
 Limits: 6 invoices and 2 human decisions are a demo, not a measurement of accuracy; the human reviews are synthetic; one before/after run was done and not repeated.
