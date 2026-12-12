@@ -1,0 +1,3 @@
+Paper Trail
+Uses predict-then-compile (Apache-2.0), installed from PyPI as a dependency; its source is not included here.
+All data in data/ is synthetic.
