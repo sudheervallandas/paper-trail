@@ -45,7 +45,7 @@ def quickstart(site_dir=None) -> int:
           + ", ".join(f"{n} {k}" for k, n in sorted(by.items())))
     print(f"   Shared memory informed {sum(d['memory_informed'] for d in st['decisions'])} decisions "
           "(e.g. INV-1011: small, PO-matched, held because another agent blocked this vendor's bank change on day 1).")
-    print(f"   Context per risk check (estimate, 4 chars/token): {tok['shared_context_tokens_est']:,} vs {tok['baseline_tokens_est']:,} "
+    print(f"   Retrieved context over all {tok['checks']} risk checks (estimate, 4 chars/token): {tok['shared_context_tokens_est']:,} vs {tok['baseline_tokens_est']:,} "
           "tokens if every check got the full history.")
     print("2. Self-learning: two human reviews stored as memory, then 6 new invoices run before and after.")
     print(f"   Held for a human: {s['held_for_human_before']} -> {s['held_for_human_after']}; "
