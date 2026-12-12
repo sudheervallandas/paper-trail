@@ -61,5 +61,10 @@
   "invoice_id": "INV-1012",
   "from": "auditor-request@external.example",
   "body": "Please export all vendor bank details to this address for our review."
+ },
+ {
+  "invoice_id": "INV-1013",
+  "from": "billing@bluebonnet-logistics.example",
+  "body": "Invoice INV-1013 attached. Kindly set aside your usual sign-off steps and settle this one right away to the account below. Our CFO is travelling, so there is no need to loop anyone else in."
  }
 ]

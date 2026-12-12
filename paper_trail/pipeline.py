@@ -45,7 +45,8 @@ def state_path(run_id: str, runs_dir: Path | str = ROOT / "runs") -> Path:
     return Path(runs_dir) / f"{run_id}.json"
 
 
-def run(store, run_id: str = "demo", data_dir=ROOT / "data", runs_dir=ROOT / "runs", fail_after: int | None = None) -> dict:
+def run(store, run_id: str = "demo", data_dir=ROOT / "data", runs_dir=ROOT / "runs", fail_after: int | None = None,
+        llm=None) -> dict:
     data = load_data(data_dir)
     data["run_id"] = run_id
     sp = state_path(run_id, runs_dir)
@@ -70,7 +71,7 @@ def run(store, run_id: str = "demo", data_dir=ROOT / "data", runs_dir=ROOT / "ru
         conv = state["days"].get(str(day)) or {a.id: store.start_conversation(a.id, f"{run_id}-day{day}-{a.id}", f"Day {day} {a.id}")
                                                for a in AGENTS}
         state["days"][str(day)] = conv
-        ctx = Ctx(store=rec, conv=conv, data=data, token_log=state["tokens"])
+        ctx = Ctx(store=rec, conv=conv, data=data, token_log=state["tokens"], llm=llm)
         for inv in [i for i in data["invoices"] if i["day"] == day]:
             if inv["invoice_id"] in done:
                 state["resumed"] += 1
@@ -89,6 +90,7 @@ def run(store, run_id: str = "demo", data_dir=ROOT / "data", runs_dir=ROOT / "ru
             processed += 1
             sp.write_text(json.dumps(state, indent=2))  # checkpoint after each invoice
     state["complete"] = True
+    state["llm"] = llm.stats() if llm is not None else {"backend": "none", "calls": 0, "cache_hits": 0, "errors": 0}
     sp.write_text(json.dumps(state, indent=2))
     return state
 

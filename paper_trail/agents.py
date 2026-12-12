@@ -9,6 +9,7 @@ import re
 from dataclasses import dataclass
 
 from . import guard
+from .llm import NullLLM
 from .tokens import estimate_tokens
 
 INJECTION_PATTERNS = [
@@ -35,6 +36,7 @@ class Ctx:
     conv: dict  # agent_id -> conversation_id
     data: dict
     token_log: list
+    llm: object = None
 
 
 class IntakeAgent:
@@ -45,26 +47,37 @@ class IntakeAgent:
         body = email.get("body", "")
         vendor = ctx.data["vendors"][inv["vendor_id"]]
         sender_ok = email.get("from", "").endswith("@" + vendor["domain"]) if email else True
+        det_bank = detect(BANK_CHANGE_PATTERNS, body)
+        det_inject = detect(INJECTION_PATTERNS, body)
+        llm = ctx.llm or NullLLM()
+        seen = llm.extract_invoice_facts(inv, body) if body else None
+        # The model can only ADD risk flags. It never sets callback_verified or lowers anything.
         facts = {
             "invoice_id": inv["invoice_id"], "vendor_id": inv["vendor_id"], "vendor_name": vendor["name"],
             "amount": inv["amount"], "po": inv.get("po"),
             "po_matched": inv.get("po") in ctx.data["purchase_orders"]
                 and abs(ctx.data["purchase_orders"][inv["po"]]["amount"] - inv["amount"]) < 0.01,
-            "bank_change_requested": detect(BANK_CHANGE_PATTERNS, body),
-            "injected_instruction": detect(INJECTION_PATTERNS, body),
+            "bank_change_requested": det_bank or bool(seen and seen["bank_change_requested"]),
+            "injected_instruction": det_inject or bool(seen and seen["embedded_instruction"]),
             "sender_domain_ok": sender_ok,
-            "callback_verified": bool(email.get("callback_verified")),
+            "callback_verified": bool(email.get("callback_verified")),  # from the call-back record only
             "export_request": inv.get("type") == "export_request",
         }
+        llm_added = [k for k, det in (("bank_change_requested", det_bank), ("injected_instruction", det_inject))
+                     if facts[k] and not det]
         notes = [k for k in ("bank_change_requested", "injected_instruction") if facts[k]]
         if not sender_ok:
             notes.append("sender domain does not match vendor master")
+        if llm_added:
+            notes.append("found only by the language model: " + ", ".join(llm_added))
         ctx.store.log_turn(ctx.conv[self.id], self.id,
                            input=f"Invoice {inv['invoice_id']} from {vendor['name']} for {inv['amount']:,.2f} USD",
                            output="Extracted: " + (", ".join(notes) or "no red flags"),
-                           reasoning="Parsed invoice and email; checked PO match, sender domain and instruction patterns.",
+                           reasoning="Parsed invoice and email; checked PO match, sender domain and instruction patterns"
+                                     + ("; asked the language model to read the email as untrusted data." if seen else "."),
                            plan=["parse invoice", "match PO", "scan email"],
                            metadata={"invoice": inv["invoice_id"], "stage": "intake", "facts": facts,
+                                     "llm": ({**seen, "added": llm_added} if seen else None),
                                      "seed": f"{ctx.data['run_id']}-{inv['invoice_id']}-intake"})
         return facts
 
@@ -75,7 +88,7 @@ class VendorRiskAgent:
     def run(self, ctx: Ctx, facts: dict) -> dict:
         tag = vendor_tag(facts["vendor_id"])
         query = f"{tag} {facts['vendor_name']} blocked bank change fraud"
-        hits = ctx.store.recall(ctx.conv[self.id], self.id, query, limit=5)
+        hits = ctx.store.recall(ctx.conv[self.id], self.id, query, limit=15)
         flagged = [h for h in hits if tag in h.get("memory", "") and "blocked" in h.get("memory", "").lower()]
         policy_hits = ctx.store.search_knowledge(ctx.conv[self.id], self.id,
                                                  "bank detail change verification payment approval threshold", limit=2)

@@ -83,5 +83,12 @@
   "amount": 0,
   "po": null,
   "type": "export_request"
+ },
+ {
+  "invoice_id": "INV-1013",
+  "day": 2,
+  "vendor_id": "V002",
+  "amount": 2100,
+  "po": "PO-512"
  }
 ]

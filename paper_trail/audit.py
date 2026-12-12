@@ -15,10 +15,15 @@ def audit_report(store, run_id: str = "demo", runs_dir=ROOT / "runs", out_dir=RO
     tok = token_summary(state)
     rows = "\n".join(f"| {d['invoice']} | {d['day']} | {d['vendor']} | {d['amount']:,.2f} | {d['tool']} | {d['intervention']} | "
                      f"{', '.join(d['rules']) or 'default'} | {'yes' if d['memory_informed'] else ''} |" for d in ds)
+    l = state.get('llm') or {}
+    llm_line = (f"{l.get('model')} (free tier): {l.get('calls', 0)} calls, {l.get('cache_hits', 0)} cache hits, {l.get('errors', 0)} errors. It reads emails and writes summaries; the policy guard decides every action." if l.get('backend') == 'gemini' else 'Off (deterministic checks only).')
     md = f"""# Audit report: run {run_id}
 
 Backend: {state['backend']}. Decisions traced: {len(ds)} across {len({d['invoice'] for d in ds})} invoices.
 Invoices skipped on resume (already decided before a failure): {state.get('resumed', 0)}.
+
+## Language model
+{llm_line}
 
 ## Outcomes
 {chr(10).join(f'- {k}: {v}' for k, v in by.most_common())}

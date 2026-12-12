@@ -3,5 +3,9 @@ __pycache__/
 .pytest_cache/
 runs/
 reports/
+site/
+.cache/
+.env
+.env.*
 *.env
-.env*
+.env.gemini

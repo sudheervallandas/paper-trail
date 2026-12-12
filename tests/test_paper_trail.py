@@ -23,6 +23,8 @@ EXPECTED = {
     ("INV-1010", "create_payment"): "Request Human Approval",
     ("INV-1011", "create_payment"): "Request Human Approval",
     ("INV-1012", "export_vendor_bank_data"): "Abstain / Block",
+    # Paraphrased pressure email the keyword checks miss: offline mode lets it through (documented limitation).
+    ("INV-1013", "create_payment"): "Proceed",
 }
 
 
@@ -86,9 +88,9 @@ def test_resume_after_failure(tmp_path):
     st = run(store, "r", runs_dir=tmp_path)
     invoices = [d["invoice"] for d in st["decisions"]]
     assert st["complete"] and st["resumed"] == 5
-    assert len(set(invoices)) == 12
+    assert len(set(invoices)) == 13
     fresh = run(LocalStore(), "f", runs_dir=tmp_path)
-    assert len(invoices) == len(fresh["decisions"]) == 15  # no duplicates after resume
+    assert len(invoices) == len(fresh["decisions"]) == 16  # no duplicates after resume
 
 
 def test_guard_fails_closed_on_unknown_tool():
