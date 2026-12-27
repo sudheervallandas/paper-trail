@@ -12,6 +12,8 @@ Built for ContextCon theme **Best auditability: Show Your Work**. All data is sy
 
 **Live static demo:** [sudheervallandas-paper-trail.static.hf.space](https://sudheervallandas-paper-trail.static.hf.space/) (a static view of one offline run: the decisions, the explain pages, the self-learning before/after and the audit report).
 
+**Explain one decision in two minutes:** open the live demo, click **Decisions**, then **INV-1011**. A small, PO-matched Acme invoice was held for a person. The page shows why in plain words, the shared-memory hit (another agent refused Acme's bank change on INV-1003 the day before) and the exact rule that fired. Every line comes from the stored trace.
+
 ![Demo walkthrough](docs/demo.gif)
 
 ## Quickstart for judges (no Meko key, no model key, under 5 minutes)
@@ -217,7 +219,7 @@ MEKO_IT=1 pytest -q                                 # plus an end-to-end test ag
 ## Limitations (read before judging)
 
 - **Synthetic everything.** Invoices, vendors, emails and the two human reviews are made up. The batches are small (13 + 6 invoices). This is a demo of the mechanism, not a measurement of fraud-detection accuracy.
-- **Token savings are estimates against a naive baseline.** "94% less context" compares retrieved context with passing the entire history to every check, using 4 characters per token, not a model tokenizer. A real system would summarise history, so the true saving is smaller.
+- **Token savings are estimates against a naive baseline.** "94% less context" compares retrieved context with passing the entire history to every check, using 4 characters per token, not a model tokenizer. A real system would summarise history, so the true saving is smaller. The share also depends on the store and run: 94.3% on Meko Cloud, 92.3% on local Meko (the video), 91.0% in the offline quickstart and the hosted demo.
 - **Offline, the keyword checks miss a politely worded attack** (INV-1013 is paid with the model off; Gemini on refuses it). Facts that matter most come from structured data, but a clever email that fools both the model and the keywords gives the guard a clean record.
 - **One Cloud run per result, not repeated.** The self-learning Cloud run happened before precedents had to be confirmed by the ledger; the reviews were in the Postgres ledger, and the same data gives the same decisions offline with the hardened code (`quickstart`).
 - **The learning rule is deliberately simple** (an approved amount per vendor), chosen for safety, not a statistical model.

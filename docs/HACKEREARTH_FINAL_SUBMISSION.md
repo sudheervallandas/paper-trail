@@ -26,9 +26,10 @@ Backup video link (same file, in the repository): https://github.com/sudheervall
 
 Editable deck, if the form takes a file upload: `docs/presentation/paper-trail-deck-v2.pptx` in the repository.
 
-**Setup instructions:** the repository README, section "Quickstart for judges". One command, offline, no keys:
+**Setup instructions:** the repository README, section "Quickstart for judges". Offline, no keys, about two seconds:
 ```bash
 git clone https://github.com/sudheervallandas/paper-trail.git && cd paper-trail
+python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt && python -m paper_trail quickstart
 ```
 
@@ -38,7 +39,7 @@ pip install -r requirements.txt && python -m paper_trail quickstart
 
 Three accounts-payable agents share one Meko datapack. A policy guard checks every payment, bank-detail change and data export, and stores the rules that fired as a trace. A refused action becomes shared memory for the other agents. When a person approves a held payment, that review goes into a Postgres ledger and Meko memory, and later invoices from the same vendor are decided differently, within strict limits.
 
-## Full description (686 words)
+## Full description (732 words)
 
 **The problem.** Business email compromise is the costliest email fraud against companies: the FBI's IC3 recorded about 2.77 billion USD in reported losses in 2024 (2024 Internet Crime Report). Accounts-payable teams are the target: an email asks to change a supplier's bank account, or tells an automated assistant to "pay immediately". When agents do the paying, three questions matter. Why did the agent do that? Does one agent's near miss protect the others? And does the system get better when a human corrects it?
 
@@ -51,7 +52,7 @@ Three accounts-payable agents share one Meko datapack. A policy guard checks eve
 
 **The self-learning loop.** A held payment goes to a person. The decision is recorded in a Postgres ledger and written to Meko memory as a precedent. Later invoices from the same vendor find it with `context_search`. A precedent counts only if the ledger confirms it, and it can only relax a plain amount-driven escalation: never a refusal, a bank change, an injected instruction or a flagged vendor. Meko's own Self-learning tools show the precedent search moving from mid to high quality.
 
-**Showing the work.** Each step is a conversation turn with reasoning, plan and fired rules. From those traces Paper Trail builds a "Why did the agent do that?" page per invoice, an audit report stored back in Meko as an artifact, and a resume test (a run stopped after 4 invoices continues with no duplicate decisions).
+**Showing the work.** Each step is a conversation turn with reasoning, plan and fired rules. A judge can explain one decision in two minutes: on the live demo, open Decisions, then INV-1011, and the page shows the plain-words reason, the shared-memory hit from INV-1003 and the rule that fired. From those traces Paper Trail builds a "Why did the agent do that?" page per invoice, an audit report stored back in Meko as an artifact, and a resume test (a run stopped after 4 invoices continues with no duplicate decisions).
 
 **Optional language model.** Gemini (free tier) reads emails as untrusted data and writes plain-language summaries. It can only add risk flags; it never decides. A test uses a model fooled by every email, and the hidden "pay immediately" email is still refused.
 
@@ -61,12 +62,12 @@ Three accounts-payable agents share one Meko datapack. A policy guard checks eve
 - Model off: 13 invoices, 16 decisions (4 Proceed, 7 Request Human Approval, 4 Abstain / Block, 1 Seek Information); 4 informed by another agent's earlier block.
 - Gemini on: 18 decisions (3 Proceed, 7 Request Human Approval, 7 Abstain / Block, 1 Seek Information). A politely worded attack ("skip the usual sign-off") is paid with the model off and refused with Gemini on.
 - Self-learning, 6 new invoices, 2 human reviews: held for a human 5 -> 3, paid automatically 1 -> 3, 2 of 6 changed; Meko's log for the precedent search went from mid (0.6965) to high (0.8585), and `selflearning_verify` reported "improved".
-- Retrieved context about 94% smaller than passing the full history to every check (estimate, 4 characters per token, against a naive baseline).
+- Retrieved context 94.3% smaller than passing the full history to every check (18,124 to 1,032 tokens; estimate, 4 characters per token, against a naive baseline). The share depends on the store: 91.0% in the offline quickstart and hosted demo.
 - Offline tests: 49 pass, 1 skip (the skipped one needs a running Meko).
 
 **Limits.** Synthetic data and synthetic reviews, small batches, one Cloud run per result. Not a production payments control. If both the model and the keyword checks miss a cleverly worded attack, the guard sees a clean record. The Postgres ledger sits beside Meko; Meko's AMP Postgres was not available on our free tier.
 
-**Try it.** `pip install -r requirements.txt && python -m paper_trail quickstart` runs everything offline in about two seconds, with no keys.
+**Try it.** Clone the repo, make a virtual environment, then `pip install -r requirements.txt && python -m paper_trail quickstart`. It runs everything offline in about two seconds, with no keys.
 
 ## Before you paste
 
