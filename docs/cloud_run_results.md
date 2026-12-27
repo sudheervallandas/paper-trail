@@ -12,7 +12,7 @@ Run on 2026-12-12 against `https://mcp.mekodata.ai/mcp`, datapack names prefixed
 
 | Check | Result |
 |---|---|
-| Offline tests | 20 pass, 1 skip (Meko end-to-end needs `MEKO_IT=1`) |
+| Offline tests | 20 pass, 1 skip at the time of this run (Meko end-to-end needs `MEKO_IT=1`); now 49 pass, 1 skip, see below |
 | End-to-end test on Meko Cloud (`MEKO_IT=1`) | pass (fresh datapack: 16 decisions, shared-memory lookups, audit artifact, explain) |
 | Full demo, model off (`pt-cloud-nollm`) | 13 invoices, 16 decisions: 4 Proceed, 7 Request Human Approval, 4 Abstain / Block, 1 Seek Information; 4 informed by shared memory; context about 94.3% smaller (estimate: 18,124 to 1,032 tokens) |
 | Full demo, Gemini on (`pt-cloud-gemini`, gemini-3.5-flash-lite) | 13 invoices, 18 decisions: 3 Proceed, 7 Request Human Approval, 7 Abstain / Block, 1 Seek Information; 4 informed by shared memory; context about 93.0% smaller (estimate) |
@@ -25,7 +25,7 @@ Gemini answers came from the on-disk cache of an earlier free-tier run (0 new ca
 - `docs/screenshots/static-*.png`: the hosted static demo.
 - `docs/screenshots/gradio-meko-cloud-*.png`: the Gradio app (`hf-space/app.py`, started with `PT_STORE=meko`) running against Meko Cloud.
 
-Demo video: `docs/demo.mp4`.
+Demo video (3:28, includes the self-learning loop): `docs/demo.mp4`.
 
 ## Self-learning loop and Postgres ledger (run on 2026-12-12, free tier)
 

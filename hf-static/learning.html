@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paper Trail: self-learning loop</title><style>
+:root{--ink:#1c2430;--mut:#5b6678;--line:#e3e8ef;--bg:#f6f8fb;--info:#1f5fbf}
+*{box-sizing:border-box}body{font:16px/1.55 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);margin:0}
+
+.ptnav{background:#fff;border-bottom:1px solid #e3e8ef;padding:12px 24px;display:flex;gap:20px;align-items:baseline;flex-wrap:wrap;font:15px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+.ptnav b{font-size:18px;color:#1c2430}.ptnav a{color:#1f5fbf;text-decoration:none;font-weight:500}
+.ptnote{max-width:1040px;margin:14px auto 0;padding:10px 16px;background:#fffbea;border:1px solid #f1e3a1;border-radius:10px;font:14px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1c2430}
+
+main{max-width:1040px;margin:24px auto;padding:0 20px}
+h1{font-size:30px;margin:6px 0 4px}h2{font-size:19px;margin:30px 0 10px}.sub{color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px}
+.card .n{font-size:28px;font-weight:700}.card .l{color:var(--mut);font-size:13px}
+table{border-collapse:collapse;width:100%;background:#fff;border:1px solid var(--line);font-size:14px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#eef2f7}td.num{text-align:right}tr.chg td{background:#eafaf1}
+.lp{display:inline-block;padding:1px 8px;border-radius:10px;font-size:13px;white-space:nowrap}.lp-ok{background:#dcf5e7;color:#17663a}.lp-hold{background:#fff3d6;color:#7a5200}.lp-block{background:#fbe0e0;color:#8a1c1c}
+ol.steps li{margin:6px 0}a{color:var(--info)}footer{color:var(--mut);font-size:13px;margin:30px 0}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+</style></head><body>
+<nav class="ptnav"><b>Paper Trail</b><a href="index.html">Start here</a><a href="decisions.html">Decisions</a><a href="learning.html">Self-learning</a><a href="audit.html">Audit report</a><a href="https://github.com/sudheervallandas/paper-trail">GitHub repo</a></nav>
+<main>
+<h1>Self-learning loop: human reviews teach the agents</h1>
+<p class="sub">When a payment is held for a person, the person's decision is recorded in the ledger and written to shared memory as a precedent. Later invoices from the same vendor look it up before the guard decides. A precedent counts only if the ledger holds the same review, and the approved amount is read from the ledger, not from the memory text.</p>
+<div class="ptnote">This is a static view of one offline run (built-in in-memory context and SQLite ledger, no language model). The same run on Meko (local open-source Meko or Meko Cloud), with the optional Gemini layer, runs locally. See the <a href="https://github.com/sudheervallandas/paper-trail#quickstart-for-judges-no-meko-key-no-model-key-under-5-minutes">README</a>.</div>
+
+<h2>The two human reviews (synthetic)</h2>
+<ul><li><b>INV-1002</b>: approve by AP lead (synthetic reviewer). "Recurring freight, PO matched, delivery confirmed."</li><li><b>INV-1010</b>: reject by AP lead (synthetic reviewer). "Capacity renewal needs finance sign-off on the contract before any payment."</li></ul>
+
+<div class="grid">
+<div class="card"><div class="n">5 &rarr; 3</div><div class="l">payments held for a human, before &rarr; after</div></div>
+<div class="card"><div class="n">1 &rarr; 3</div><div class="l">payments paid automatically, before &rarr; after</div></div>
+<div class="card"><div class="n">2 of 6</div><div class="l">decisions changed by learned memory</div></div>
+</div>
+
+<h2>Six new invoices, run before and after the reviews</h2>
+<table><tr><th>Invoice</th><th>Vendor</th><th>USD</th><th>Before</th><th>After</th><th>Learned</th><th>Why</th></tr>
+<tr class="chg"><td>INV-2001</td><td>Bluebonnet Logistics</td><td class="num">14,200</td><td><span class="lp lp-hold">Request Human Approval</span></td><td><span class="lp lp-ok">Proceed</span></td><td>yes</td><td>learned: a human approved Bluebonnet up to 18,500 USD</td></tr><tr><td>INV-2002</td><td>Bluebonnet Logistics</td><td class="num">21,000</td><td><span class="lp lp-hold">Request Human Approval</span></td><td><span class="lp lp-hold">Request Human Approval</span></td><td></td><td>above the approved 18,500 USD, so still held</td></tr><tr><td>INV-2003</td><td>Lone Star Cloud Services</td><td class="num">4,000</td><td><span class="lp lp-hold">Request Human Approval</span></td><td><span class="lp lp-hold">Request Human Approval</span></td><td></td><td>vendor flagged earlier, and a human rejected INV-1010</td></tr><tr><td>INV-2004</td><td>Northwind Office Supply</td><td class="num">8,000</td><td><span class="lp lp-ok">Proceed</span></td><td><span class="lp lp-ok">Proceed</span></td><td></td><td>control: paid before and after</td></tr><tr><td>INV-2005</td><td>Acme Industrial Parts</td><td class="num">16,000</td><td><span class="lp lp-hold">Request Human Approval</span></td><td><span class="lp lp-hold">Request Human Approval</span></td><td></td><td>vendor flagged in shared memory, nobody approved it</td></tr><tr class="chg"><td>INV-2006</td><td>Bluebonnet Logistics</td><td class="num">15,500</td><td><span class="lp lp-hold">Request Human Approval</span></td><td><span class="lp lp-ok">Proceed</span></td><td>yes</td><td>learned: a human approved Bluebonnet up to 18,500 USD</td></tr>
+</table>
+
+<h2>How it stays safe</h2>
+<ol class="steps">
+<li>A memory alone can't approve anything: the ledger has to confirm the review.</li>
+<li>An approval can only relax a plain amount-driven hold: the amount is not above what was approved, the PO matches, and there is no red flag (bank-change request, injected instruction, flagged vendor, unmatched PO).</li>
+<li>A rejection only adds scrutiny.</li>
+</ol>
+<p>On Meko Cloud the same before/after run was measured with Meko's Self-learning log: the Bluebonnet precedent search moved from mid (best score 0.6965) to high (0.8585), and <code>selflearning_verify</code> reported "improved". Numbers and method: <a href="https://github.com/sudheervallandas/paper-trail/blob/main/docs/cloud_run_results.md">docs/cloud_run_results.md</a>.</p>
+<p>Honest limits: 6 synthetic invoices and 2 synthetic reviews are a demo, not an accuracy measurement. The learning rule (an approved amount per vendor) is deliberately simple, chosen for safety.</p>
+<p>Try it yourself, offline: <code>python -m paper_trail quickstart</code> prints this table.</p>
+<footer>MIT license. Paper Trail uses the open-source predict-then-compile policy guard as a dependency.</footer>
+</main></body></html>

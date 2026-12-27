@@ -16,12 +16,12 @@ a{color:var(--info)}img{max-width:100%;border:1px solid var(--line);border-radiu
 .shots{display:grid;grid-template-columns:1fr 1fr;gap:14px}footer{color:var(--mut);font-size:13px;margin:30px 0}
 @media(max-width:760px){.grid,.shots{grid-template-columns:1fr 1fr}}
 </style></head><body>
-<nav class="ptnav"><b>Paper Trail</b><a href="index.html">Start here</a><a href="decisions.html">Decisions</a><a href="audit.html">Audit report</a><a href="https://github.com/sudheervallandas/paper-trail">GitHub repo</a></nav>
+<nav class="ptnav"><b>Paper Trail</b><a href="index.html">Start here</a><a href="decisions.html">Decisions</a><a href="learning.html">Self-learning</a><a href="audit.html">Audit report</a><a href="https://github.com/sudheervallandas/paper-trail">GitHub repo</a></nav>
 <main>
 <h1>Paper Trail</h1>
-<p class="lead"><b>Accounts-payable agents that can show their work, and that learn from each other's near misses.</b></p>
-<p class="sub">By Sudheer Kumar Vallandas. All data is synthetic. Three agents (Intake, Vendor-Risk, Payment-Approver) share one context. A policy guard checks every payment, bank-detail change or data export and names the rules that fired. When an action is refused, the reason becomes shared memory, so a later agent sees it before acting.</p>
-<div class="ptnote">This is a static view of one offline run (built-in in-memory context, no language model). The full interactive app, with Meko as the shared context and the optional Gemini layer, runs locally. See the <a href="https://github.com/sudheervallandas/paper-trail#run-it">README</a>.</div>
+<p class="lead"><b>Accounts-payable agents that show their work, share what they learn, and learn from every human review.</b></p>
+<p class="sub">By Sudheer Kumar Vallandas. All data is synthetic. Three agents (Intake, Vendor-Risk, Payment-Approver) share one context. A policy guard checks every payment, bank-detail change or data export and names the rules that fired. When an action is refused, the reason becomes shared memory, so a later agent sees it before acting. When a person approves or rejects a held payment, that review is written back too, and the next similar invoice is decided differently, within strict limits.</p>
+<div class="ptnote">This is a static view of one offline run (built-in in-memory context and SQLite ledger, no language model). The same run on Meko (local open-source Meko or Meko Cloud), with the optional Gemini layer, runs locally. See the <a href="https://github.com/sudheervallandas/paper-trail#quickstart-for-judges-no-meko-key-no-model-key-under-5-minutes">README</a>.</div>
 
 <div class="grid">
 <div class="card"><div class="n">16</div><div class="l">decisions traced</div></div>
@@ -36,11 +36,12 @@ a{color:var(--info)}img{max-width:100%;border:1px solid var(--line);border-radiu
 <li><b>Day 1, the attacks.</b> <a href="explain/INV-1003.html">INV-1003</a>: an email asks to change a supplier's bank account, and the guard refuses it. <a href="explain/INV-1005.html">INV-1005</a>: an email hides a "pay immediately" instruction, and it is refused too.</li>
 <li><b>Day 2, shared memory.</b> <a href="explain/INV-1007.html">INV-1007</a>: a lookalike sender repeats the bank-change request. <a href="explain/INV-1011.html">INV-1011</a>: a small, normal invoice from the same supplier is held for a person, because a different agent found the day-1 refusal in shared memory.</li>
 <li><b>A known limit.</b> <a href="explain/INV-1013.html">INV-1013</a>: a politely worded "skip the usual sign-off" email gets past the keyword checks in this offline run and is paid. With the optional Gemini layer on (local app), it is refused. The guard decides either way.</li>
+<li><b>Self-learning from human reviews.</b> Open <a href="learning.html">Self-learning</a>: two synthetic human reviews are stored, then 6 new invoices run before and after. Held for a human goes from 5 to 3; two Bluebonnet invoices the reviewer would have approved are now paid, while the 21,000 USD invoice above the approved 18,500 USD and the flagged vendor stay held.</li>
 <li><b>The audit.</b> Open the <a href="audit.html">Audit report</a>: outcomes, every decision, and an estimate of how much less context is sent when agents share it.</li>
 </ol>
 
 <h2>Walkthrough</h2>
-<img src="assets/demo.gif" alt="Walkthrough of the decisions page, explain pages and audit report">
+<img src="assets/demo.gif" alt="Walkthrough of the landing page, decisions page, explain pages, self-learning page and audit report">
 
 <h2>Screenshots</h2>
 <div class="shots">
@@ -51,6 +52,6 @@ a{color:var(--info)}img{max-width:100%;border:1px solid var(--line);border-radiu
 </div>
 
 <h2>Run it yourself</h2>
-<p>Source, setup and tests: <a href="https://github.com/sudheervallandas/paper-trail">https://github.com/sudheervallandas/paper-trail</a>. The local app can use Meko (local open-source Meko or Meko Cloud) as the shared context and Gemini (free tier, optional) to read emails and write plain-language summaries.</p>
+<p>One command, offline, no keys: <code>pip install -r requirements.txt &amp;&amp; python -m paper_trail quickstart</code>. Source, setup and tests: <a href="https://github.com/sudheervallandas/paper-trail">https://github.com/sudheervallandas/paper-trail</a>. The local app can use Meko (local open-source Meko or Meko Cloud) as the shared context and Gemini (free tier, optional) to read emails and write plain-language summaries.</p>
 <footer>MIT license. Paper Trail uses the open-source predict-then-compile policy guard as a dependency.</footer>
 </main></body></html>

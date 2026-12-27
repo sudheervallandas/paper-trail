@@ -1,6 +1,6 @@
-# HackerEarth submission DRAFT (for review, NOT submitted)
+# HackerEarth submission draft (for review, NOT submitted)
 
-Status: draft only. Nothing has been submitted. Items still open are marked [PENDING ...].
+Status: draft only. Nothing has been submitted. The final paste-ready sheet is [HACKEREARTH_FINAL_SUBMISSION.md](HACKEREARTH_FINAL_SUBMISSION.md).
 Theme to select on the form: **07 Best auditability: Show Your Work**.
 
 ## Project name
@@ -59,7 +59,7 @@ Runs on local open-source Meko and on Meko Cloud (free tier); portal screenshots
 
 ## Demo steps (for judges)
 1. Run it yourself in under 5 minutes, no keys: clone the repository, `pip install -r requirements.txt`, `python -m paper_trail quickstart`.
-2. Or open the hosted static demo https://sudheervallandas-paper-trail.static.hf.space/ (a view of the earlier version, before the self-learning loop).
+2. Or open the hosted static demo https://sudheervallandas-paper-trail.static.hf.space/ and follow the judge tour, including the Self-learning page.
 3. Decisions page: INV-1003 (bank change refused), INV-1005 (hidden "pay immediately" refused), INV-1011 (small invoice held because of shared memory).
 4. The quickstart output: the before/after table of the self-learning loop.
 5. `docs/cloud_run_results.md`: the Meko Cloud numbers and call counts.
@@ -67,15 +67,15 @@ Runs on local open-source Meko and on Meko Cloud (free tier); portal screenshots
 ## Links
 - Source code (public): https://github.com/sudheervallandas/paper-trail
 - Hosted demo: https://sudheervallandas-paper-trail.static.hf.space/
-- Demo video (under 5 minutes): [PENDING: video URL]
-- Presentation: [PENDING: final deck]
+- Demo video (3:28, under 5 minutes): https://github.com/sudheervallandas/paper-trail/releases/download/demo-v2/paper-trail-demo-v2.mp4 (also in the repo as docs/demo.mp4)
+- Presentation: https://github.com/sudheervallandas/paper-trail/blob/main/docs/presentation/paper-trail-deck-v2.pdf (10 slides; editable copy: docs/presentation/paper-trail-deck-v2.pptx)
 - Setup instructions: repository README, "Quickstart for judges"
 
 ## Checklist against the submission requirements
-- [ ] Recorded demo video under 5 minutes [PENDING: re-record to include the self-learning loop]
-- [ ] Project presentation [PENDING: apply docs/presentation/deck_review.md]
+- [x] Recorded demo video under 5 minutes (3:28, includes the self-learning loop)
+- [x] Project presentation (docs/presentation/paper-trail-deck-v2.pdf, 10 slides)
 - [x] Working demo link (static) and one-command local demo
-- [ ] Public repository with setup instructions [PENDING: push the local commits]
+- [x] Public repository with setup instructions (README, "Quickstart for judges")
 - [x] Optional documentation: architecture, Meko usage, measured metrics (README, docs/cloud_run_results.md)
 
 ---

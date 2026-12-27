@@ -10,7 +10,7 @@ Three agents (Intake, Vendor-Risk, Payment-Approver) share one Meko datapack. Be
 
 Built for ContextCon theme **Best auditability: Show Your Work**. All data is synthetic (`data/`): no real vendors, people, accounts or reviewers.
 
-**Live static demo:** [sudheervallandas-paper-trail.static.hf.space](https://sudheervallandas-paper-trail.static.hf.space/) (a static view of one offline run of the earlier version, without the self-learning loop).
+**Live static demo:** [sudheervallandas-paper-trail.static.hf.space](https://sudheervallandas-paper-trail.static.hf.space/) (a static view of one offline run: the decisions, the explain pages, the self-learning before/after and the audit report).
 
 ![Demo walkthrough](docs/demo.gif)
 
@@ -168,7 +168,7 @@ The store adapts to Cloud's tool schemas (JSON-string metadata, presigned knowle
 
 ## Results on Meko Cloud (free tier)
 
-Full numbers, call counts and method: [docs/cloud_run_results.md](docs/cloud_run_results.md). Screenshots: `docs/screenshots/`. Walkthrough video: [docs/demo.mp4](docs/demo.mp4) (recorded before the self-learning loop was added).
+Full numbers, call counts and method: [docs/cloud_run_results.md](docs/cloud_run_results.md). Screenshots: `docs/screenshots/`. Walkthrough video (3:28, with the self-learning loop): [docs/demo.mp4](docs/demo.mp4). Slides: [docs/presentation/paper-trail-deck-v2.pdf](docs/presentation/paper-trail-deck-v2.pdf).
 
 | Run | Result |
 |---|---|
@@ -222,12 +222,12 @@ MEKO_IT=1 pytest -q                                 # plus an end-to-end test ag
 - **One Cloud run per result, not repeated.** The self-learning Cloud run happened before precedents had to be confirmed by the ledger; the reviews were in the Postgres ledger, and the same data gives the same decisions offline with the hardened code (`quickstart`).
 - **The learning rule is deliberately simple** (an approved amount per vendor), chosen for safety, not a statistical model.
 - **Postgres is beside Meko, not inside it.** Meko's AMP was not available to our free-tier key.
-- **`hf-space/`** (the Gradio app) and the hosted static demo are snapshots of the earlier version and do not include the self-learning loop or the ledger.
+- **`hf-space/`** (the Gradio app) is a snapshot of the earlier version and does not include the self-learning loop or the ledger. The hosted static demo does include the self-learning before/after.
 - Real deployments need authenticated vendor master data, a real call-back workflow, an authenticated review screen (the only writer of reviews to the ledger) and a human approval UI.
 
 ## Hosted static demo
 
-`python scripts/build_static_space.py` rebuilds `hf-static/` from the offline run: a landing page with a judge tour, the decisions page, one explain page per invoice, the audit report, the demo GIF and screenshots. That folder is what is uploaded to the free Hugging Face Static Space. `hf-space/` holds the interactive Gradio app, which is kept for local use.
+`python scripts/build_static_space.py` rebuilds `hf-static/` from the offline run: a landing page with a judge tour, the decisions page, one explain page per invoice, the self-learning before/after page, the audit report, the demo GIF and screenshots. That folder is what is uploaded to the free Hugging Face Static Space. `hf-space/` holds the interactive Gradio app, which is kept for local use.
 
 ## License
 
